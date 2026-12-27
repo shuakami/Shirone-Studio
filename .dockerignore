@@ -1,0 +1,16 @@
+**
+!package.json
+!package-lock.json
+!index.html
+!tsconfig.json
+!vite.config.mjs
+!public/
+!public/**
+!src/
+!src/**
+!server/
+!server/*.mjs
+!server/data-schema.d.mts
+server/git.mjs
+server/index.mjs
+server/start.mjs

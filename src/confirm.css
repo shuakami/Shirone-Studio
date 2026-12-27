@@ -1,0 +1,56 @@
+body:has(.studio-confirm[open]) { overflow: hidden; }
+.studio-confirm {
+  --accent:var(--blue);
+  --tint:var(--soft);
+  --action:#345ee6;
+  background:var(--paper);
+  color:var(--ink);
+  width:min(440px,calc(100vw - 32px));
+  max-width:none;
+  max-height:90dvh;
+  margin:auto;
+  padding:0;
+  border:1px solid var(--line);
+  border-radius:20px;
+  overflow:hidden;
+  box-shadow:0 20px 70px #08153230,0 4px 16px #0815320d;
+  overscroll-behavior:contain;
+}
+.studio-confirm[data-tone=warning] { --accent:var(--amber);--tint:var(--warn-bg);--action:#ab5611 }
+.studio-confirm[data-tone=danger] { --accent:var(--red);--tint:color-mix(in srgb,var(--red) 12%,var(--paper));--action:#c33b49 }
+.studio-confirm::backdrop { background:rgb(12 23 48 / 38%);backdrop-filter:blur(3px) }
+[data-theme=dark] .studio-confirm::backdrop { background:rgb(4 9 22 / 62%) }
+.confirm-card { display:flex;flex-direction:column;max-height:calc(90dvh - 2px);overflow-wrap:anywhere }
+.confirm-body { padding:24px 26px 0;overflow:auto;overscroll-behavior:contain }
+.confirm-body header { display:flex;align-items:center;gap:13px }
+.confirm-body .icon-button { flex:none;margin-left:auto;margin-right:-6px }
+.confirm-body h2 { font-size:19px;font-weight:670;line-height:1.45 }
+.confirm-icon { display:grid;place-items:center;flex:none;width:42px;height:42px;color:var(--accent);background:var(--tint);border-radius:13px }
+#confirm-message { color:color-mix(in srgb,var(--ink) 36%,var(--muted));line-height:1.8;margin-top:17px;font-size:14px;text-wrap:balance }
+#confirm-message strong { color:var(--ink);font-weight:600 }
+#confirm-details { margin-top:14px;padding:12px 14px;background:var(--bg);border-radius:11px;font-size:13px }
+.confirm-file { display:flex;align-items:center;gap:11px }
+.confirm-file svg { color:var(--muted) }
+.confirm-file strong,.confirm-file small { display:block }
+.confirm-file small { font-size:12px;margin-top:3px;color:var(--muted) }
+.confirm-card footer { display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:23px 26px 24px }
+.confirm-card .btn { min-height:38px;min-width:80px;padding-inline:17px;font-size:14px;border-radius:10px }
+.confirm-card .confirm-accept { background:var(--action);color:white;border-color:transparent }
+.confirm-card .confirm-accept:hover:enabled { color:white;background:color-mix(in srgb,var(--action) 88%,black) }
+.confirm-card .btn:focus-visible { outline-offset:2px }
+@media(max-width:480px) {
+  .confirm-body { padding:20px 18px 0 }
+  .confirm-body header { gap:10px }
+  .confirm-body h2 { font-size:17px }
+  .confirm-icon { width:38px;height:38px }
+  .confirm-card footer { padding:19px 18px 20px }
+  .confirm-card .btn { flex:1;padding-inline:8px;min-width:0;min-height:42px;white-space:normal }
+}
+@keyframes confirm-in { from {opacity:0;transform:translateY(9px) scale(.975)} }
+@media(prefers-reduced-motion:no-preference) {
+  .studio-confirm[open] { animation:confirm-in .18s cubic-bezier(.2,.65,.3,1) }
+  .studio-confirm[open]::backdrop { animation:studio-fade .16s ease-out }
+}
+@media(prefers-reduced-motion:reduce) {
+  .studio-confirm button { transition:none }
+}

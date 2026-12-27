@@ -1,0 +1,17 @@
+services:
+  studio:
+    build: .
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:?请设置完整的访问地址}
+      GITHUB_SCOPE: ${GITHUB_SCOPE:-app}
+      GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:?请填写 Client ID}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:?请填写 Client secret}
+      GITHUB_ALLOWED_IDS: ${GITHUB_ALLOWED_IDS:-}
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

@@ -1,0 +1,86 @@
+import { useCloud } from './Cloud'
+import { useEffect, useState, useRef } from 'react'
+import { ArrowDownWideNarrow, ChevronRight, FileSearch, Plus, Search, Pin, SlidersHorizontal, X, LockKeyhole } from 'lucide-react'
+import { names, titleOf, type Kind, type Library, type Entry } from './api'
+
+export function Collection({library,kind,open,create}:{library:Library,kind:Kind,open:(entry:Entry)=>void,create:(kind:Kind)=>void}) {
+  const cloud=useCloud()
+  const [query,setQuery] = useState('')
+  const [filter,setFilter] = useState('全部')
+  const [category,setCategory] = useState('')
+  const [reverse,setReverse] = useState(false)
+  const search=useRef<HTMLInputElement>(null)
+  const publishable=kind==='posts'||kind==='moments'
+  const name=names[kind]
+  const all=library.entries.filter(e=>e.path.startsWith(`content/${kind}/`))
+  const categories=Array.from(new Set(all.map(e=>String(e.meta.category||'')).filter(Boolean)))
+  const draftCount=all.filter(e=>e.meta.draft).length
+  const status=(e:Entry)=>e.error?'异常':kind==='series'?e.meta.status==='completed'?'已完结':'连载中':e.meta.draft?'草稿':'可发布'
+  const tabs=publishable?['全部','可发布','草稿']:kind==='series'?['全部','连载中','已完结']:['全部']
+  const sorted = all.filter(e=>(filter==='全部'||filter===status(e))&&(!category || e.meta.category===category)
+    && [e.path,e.meta.title,e.meta.tags,e.meta.category,e.body].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+    .sort((a,b)=>{
+      const time=(e:Entry)=>String(e.meta.publishedAt||e.meta.published||'')
+      const pin=(e:Entry)=>Number(Boolean(e.meta.pinned))
+      return pin(b)-pin(a) || (reverse?-1:1)*(time(b).localeCompare(time(a))||titleOf(a).localeCompare(titleOf(b),'zh-CN'))
+    })
+  useEffect(()=>{
+    const focus=(e:KeyboardEvent)=>{
+      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k' && search.current?.offsetWidth){
+        e.preventDefault(); search.current.focus()
+      }
+    }
+    window.addEventListener('keydown',focus)
+    return ()=>window.removeEventListener('keydown',focus)
+  },[])
+  return <>
+    <section className="hero">
+      <div>
+        <h1 className="page-title">{name}{kind!=='spec'?'管理':''}</h1>
+        <p>{publishable?<>共 {all.length} {kind==='moments'?'条说说':'篇文章'}<span>·</span>{all.filter(e=>status(e)==='可发布').length} 可发布<span>·</span>{draftCount} 草稿</>:kind==='series'?`共 ${all.length} 个系列`:`共 ${all.length} 个页面`}</p>
+      </div>
+      {kind!=='spec' && (!cloud || cloud.workspace.writable && !cloud.expired) && <button className="btn primary" onClick={()=>create(kind)}><Plus size={17}/>新建{name}</button>}
+    </section>
+    <section className="collection">
+      <div className="tools">
+        <div className="tabs">{tabs.map(item=><button key={item} aria-pressed={item===filter} onClick={()=>setFilter(item)}>{item}</button>)}</div>
+        <div className="filters">
+          <div className="finder">
+            <Search size={16}/>
+            <input ref={search} aria-label={'搜索'+name} placeholder={'搜索'+name+'…'} value={query} onChange={e=>setQuery(e.target.value)}/>
+            {query?<button onClick={()=>setQuery('')} aria-label="清空搜索"><X size={15}/></button>:<kbd>Ctrl K</kbd>}
+          </div>
+          {kind==='posts' && <div className="category"><SlidersHorizontal size={15}/>
+            <select aria-label="筛选分类" value={category} onChange={e=>setCategory(e.target.value)}>
+              <option value="">全部分类</option>{categories.map(cat=><option key={cat}>{cat}</option>)}
+            </select></div>}
+        </div>
+      </div>
+      <div className="data-grid column-names">
+        <span>{kind==='moments'?'说说内容':`${name}标题`}</span>
+        <span className="col-group">{kind==='moments'?'地点':kind==='spec'?'文件名':'分类'}</span>
+        {publishable?<button className="date-sort" onClick={()=>setReverse(!reverse)}>发布日期<ArrowDownWideNarrow size={13} style={{transform:reverse?'scaleY(-1)':''}}/></button>:<span/>}
+        <span>{kind!=='spec'?'状态':''}</span><span/>
+      </div>
+      {sorted.map(e=>{
+        const label = status(e)
+        const path=e.path.split('/').slice(2).join('/')
+        const group=kind==='spec'?path:kind==='moments'?e.meta.location:e.meta.category||e.meta.defaultCategory
+        return <button className="data-grid data-row" key={e.path} disabled={!!e.error} title={e.error||path} onClick={()=>open(e)}>
+          <span className="item-name">
+            {!!e.meta.pinned && <Pin size={14} className="pinned" fill="currentColor"/>}
+            {!!(e.meta.encrypted||e.meta.password)&&<LockKeyhole size={14}/>}
+            <span>{e.error?`${path}：${e.error}`:titleOf(e)}</span>
+          </span>
+          <span className="col-group">{String(group||'—')}</span>
+          <span className="date">{String(e.meta.published||'').slice(0,10)}</span>
+          {kind!=='spec'?<span className={'status'+(e.error?' invalid':e.meta.draft||label==='连载中'?' draft':'')}><i/>{label}</span>:<span/>}
+          <ChevronRight className="arrow" size={16}/>
+        </button>
+      })}
+      {!sorted.length && <div className="empty"><FileSearch size={32}/>{all.length?'没有匹配的内容':`还没有${name}`}
+        {all.length>0 && <button className="btn" onClick={()=>{setCategory('');setFilter('全部');setQuery('')}}>清除筛选</button>}
+      </div>}
+    </section>
+  </>
+}
