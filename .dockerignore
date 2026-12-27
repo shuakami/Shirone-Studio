@@ -13,4 +13,5 @@
 !server/data-schema.d.mts
 server/git.mjs
 server/index.mjs
+server/lan.mjs
 server/start.mjs

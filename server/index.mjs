@@ -24,7 +24,7 @@ async function info(root) {
   return {repo:basename(root), branch, zone};
 }
 
-export async function studio(folder, trash = resolve(base,'trash'), hybrid = null) {
+export async function studio(folder, trash = resolve(base,'trash'), hybrid = null, lan = null) {
   const root = await realpath(folder);
   if (JSON.parse(await readFile(resolve(root,'shirone.content.json'),'utf8')).theme !== 'shirone') {
     throw new Error('请选择包含 shirone.content.json 的 Shirone 内容仓库。');
@@ -41,16 +41,21 @@ export async function studio(folder, trash = resolve(base,'trash'), hybrid = nul
   const server = createServer({requestTimeout:60000, headersTimeout:15000}, async (req,res) => {
     const {send,json,asset} = response(res);
     try {
-      const {host, origin} = new URL(`http://127.0.0.1:${server.address().port}`);
+      const {port} = server.address();
+      const loopback = ip => ip === '127.0.0.1' || ip === '::ffff:127.0.0.1';
+      const desktop = loopback(req.socket.localAddress) && loopback(req.socket.remoteAddress);
       const forwarded = Object.keys(req.headers).some(key => /^(forwarded$|via$|x-forwarded(?:-|$)|x-real-ip$|cf-connecting-ip$|true-client-ip$|x-original-)/.test(key));
-      if (req.headers.host !== host || forwarded || !['127.0.0.1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) {
+      if (forwarded || (!desktop && !lan)) {
         reject(403,'请直接打开本机管理地址，不支持代理转发。');
       }
+      const origin = desktop ? new URL(`http://127.0.0.1:${port}`).origin : lan.origin(req.socket,port);
+      if (req.headers.host !== new URL(origin).host) reject(403,'请使用工作台显示的访问地址。');
       const url = requestURL(req,origin);
       const {searchParams} = url;
       let {pathname} = url;
+      if (desktop && lan && req.method==='GET' && pathname==='/lan') return await asset('/');
       if (req.method==='GET' && await asset(pathname)) return;
-      if (hybrid) {
+      if (desktop && hybrid && !(lan && pathname==='/api/lan')) {
         if (pathname.startsWith('/api/github/') || pathname==='/auth/github' || pathname==='/auth/callback') {
           if (!hybrid.github) reject(503,'尚未配置 GitHub 登录，请先填写配置并重新启动。');
           if (hybrid.github.origin !== origin) reject(403,'GitHub 回调地址与本机端口不一致。');
@@ -62,15 +67,33 @@ export async function studio(folder, trash = resolve(base,'trash'), hybrid = nul
       }
       if ((req.headers.origin !== undefined && req.headers.origin !== origin) ||
         (req.method==='POST' && req.headers.origin !== origin) ||
-        !['none','same-origin',undefined].includes(req.headers['sec-fetch-site'])) reject(403,'请直接打开本机管理地址。');
-      if (pathname==='/api/image' && req.method==='GET') {
+        !['none','same-origin',undefined].includes(req.headers['sec-fetch-site'])) reject(403,'请直接打开工作台地址。');
+      const image = pathname==='/api/image' && req.method==='GET';
+      if (!image && req.headers['x-shirone-studio']!=='local') reject(403,'请在管理界面中操作。');
+      if (!desktop) {
+        if (pathname==='/api/pair' && req.method==='POST') {
+          lan.pair(req,res,(await payload(req)).code);
+          return json({ok:true});
+        }
+        const paired = lan.paired(req);
+        if (pathname==='/api/session' && req.method==='GET') {
+          return json(paired ? {mode:'local',lan:'phone'} : {mode:'pair'});
+        }
+        if (!paired) reject(401,'请在新标签页重新配对手机，再回来继续编辑。');
+        if (/^\/(?:auth|api\/(?:git|github|lan))(?:\/|$)/.test(pathname)) reject(403,'此操作仅限电脑使用。');
+      }
+      if (desktop && lan && req.method==='GET' && pathname==='/api/lan') return json(lan.issue(port));
+      if (image) {
         const {buffer,type} = await resources.image(searchParams.get('path') || '');
         return send(type,buffer);
       }
-      if (req.headers['x-shirone-studio']!=='local') reject(403,'请在管理界面中操作。');
       switch (`${req.method} ${pathname}`) {
-        case 'GET /api/session': return json(hybrid && url.pathname==='/api/session'
-          ? {mode:'hybrid',github:!!hybrid.github} : {mode:'local'});
+        case 'GET /api/session': {
+          const session = hybrid && url.pathname==='/api/session'
+            ? {mode:'hybrid',github:!!hybrid.github} : {mode:'local'};
+          if (lan) session.lan = 'host';
+          return json(session);
+        }
         case 'GET /api/library': return json({...await info(root),entries:await content.list()});
         case 'POST /api/save': return json(await change(async()=>content.save(await payload(req))));
         case 'POST /api/archive': return json(await change(async()=>content.archive(await payload(req))));

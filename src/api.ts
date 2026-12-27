@@ -3,9 +3,9 @@ export type GitHubSession = {
   mode:'github'; scope:'app'|'public_repo'|'repo'; installUrl?:string|null
   user:{login:string; id:number}|null; workspace:Workspace|null
 }
-export type Session = {mode:'local'} | GitHubSession
+export type Session = {mode:'local'; lan?:'host'|'phone'} | GitHubSession
 export type Source = Session['mode']
-export type LaunchSession = Session | {mode:'hybrid'; github:boolean}
+export type LaunchSession = Session | {mode:'pair'} | {mode:'hybrid'; github:boolean; lan?:'host'}
 const storageKey = 'shirone-workspace'
 let workspace = sessionStorage.getItem(storageKey) || ''
 let prefix = '/api/'

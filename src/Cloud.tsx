@@ -1,10 +1,17 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, BookMarked, Check, CircleAlert, Cloud, ExternalLink, GitBranch, HardDrive, LockKeyhole, LogIn, LogOut, Moon, RefreshCw, Search, Sun } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookMarked, Check, CircleAlert, Cloud, ExternalLink, GitBranch, HardDrive, LockKeyhole, LogIn, LogOut, Moon, RefreshCw, Search, Smartphone, Sun } from 'lucide-react'
 import { api, post, setSource, setWorkspaceId, writing, type GitHubSession, type LaunchSession, type Session, type Source, type Workspace } from './api'
+import { HostPair, PhonePair } from './Lan'
 import './cloud.css'
 
 type Repo = {fullName:string; defaultBranch:string; private:boolean; writable:boolean}
 type Account = {workspace:Workspace; login:string; choose:()=>void; logout:()=>void; leaving:boolean; expired:number}
+const LanContext = createContext<'host'|'phone'|undefined>(undefined)
+export const useLan = () => useContext(LanContext)
+export function LanLink() {
+  return useLan()==='host' && <a className="icon-button lan-link" title="手机访问" aria-label="手机访问"
+    href="/lan" target="_blank" rel="noopener noreferrer"><Smartphone size={18}/></a>
+}
 const SourceContext = createContext<(()=>void)|null>(null)
 export const useSourceSwitch = () => useContext(SourceContext)
 const CloudContext = createContext<Account|null>(null)
@@ -42,7 +49,7 @@ function SourcePicker({github,select}:{github:boolean;select:(source:Source)=>vo
   }
   return <main className="source-picker">
     <div className="source-body">
-      <header><Brand/><button className="icon-button" aria-label={dark?'切换到浅色':'切换到深色'} onClick={toggleTheme}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button></header>
+      <header><Brand/><div className="spacer"/><LanLink/><button className="icon-button" aria-label={dark?'切换到浅色':'切换到深色'} onClick={toggleTheme}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button></header>
       <section className="source-landscape">
         <h1>选择工作模式</h1>
         <p>从哪里开始写作？</p>
@@ -223,6 +230,11 @@ export function CloudGate({children}:{children:ReactNode}) {
     setError('')
     api<LaunchSession>('/api/session',{signal}).then(data=>{
       if (signal.aborted) return
+      if (data.mode==='pair' || location.pathname==='/lan') {
+        // Pairing is independent of the active repository and always uses the root API.
+        setLaunch(data)
+        return
+      }
       if (data.mode==='hybrid') {
         const url = new URL(location.href)
         const callback = url.searchParams.get('source')==='github'
@@ -246,11 +258,21 @@ export function CloudGate({children}:{children:ReactNode}) {
     saveSource(next); setSelected(next); setAuthError(''); window.scrollTo(0,0)
   }
   if (!launch) return <main className="cloud-login">{error?<Failure text={error} retry={()=>setAttempt(n=>n+1)}/>:<p role="status">正在连接工作台…</p>}</main>
-  if (launch.mode!=='hybrid') return <SessionGate initial={launch} initialError={authError}>{children}</SessionGate>
-  if (!source) return <SourcePicker github={launch.github} select={select}/>
-  return <SourceContext.Provider value={()=>select(null)}>
-    <SessionGate key={source} source={source} initialError={authError}>{children}</SessionGate>
-  </SourceContext.Provider>
+  const lan = 'lan' in launch ? launch.lan : undefined
+  if (launch.mode==='pair' || location.pathname==='/lan') {
+    return <main className="cloud-login lan-login"><section className="cloud-card">
+      <div className="cloud-cover"><Brand/></div>
+      {launch.mode==='pair' ? <PhonePair/> : lan==='host' ? <HostPair/> :
+        <div className="cloud-login-body"><p>请在开启手机访问的电脑上查看配对码。</p><a className="cloud-link" href="/">返回工作台</a></div>}
+    </section></main>
+  }
+  return <LanContext.Provider value={lan}>
+    {launch.mode!=='hybrid' ? <SessionGate initial={launch} initialError={authError}>{children}</SessionGate> :
+      !source ? <SourcePicker github={launch.github} select={select}/> :
+      <SourceContext.Provider value={()=>select(null)}>
+        <SessionGate key={source} source={source} initialError={authError}>{children}</SessionGate>
+      </SourceContext.Provider>}
+  </LanContext.Provider>
 }
 
 function SessionGate({children,initial,initialError,source}:{children:ReactNode;initial?:Session;initialError:string;source?:Source}) {

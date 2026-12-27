@@ -2,6 +2,7 @@ import type { MarkdownIt } from 'markdown-it'
 import { attributes, escape, webUrl } from './links'
 import { codeTree, fileTree, tabStrip } from './code'
 
+let accordionId = 0
 const alerts = {note:'说明', info:'信息', tip:'提示', important:'重要', warning:'注意', caution:'警告'}
 const container = /^(:{3,})\s*(note|info|details|tip|important|warning|caution|collapse-panel|collapse|tabs|tab|steps|step|field-group|field|image-grid|grid|code-tree|file-tree)(?=[\s{\[#]|$)(.*)$/i
 const leaf = /^::(github|bilibili|youtube|acfun|artplayer)\s*\{(.*)\}\s*$/i
@@ -129,7 +130,7 @@ export function registerBlocks(md: MarkdownIt) {
         const rows = source.split('\n')
         const accordion = /\baccordion\b/.test(argument) && attrs.accordion !== 'false'
         const expanded = /\bexpand\b/.test(argument) && attrs.expand !== 'false'
-        const group = accordion ? ` name="pv-collapse-${crypto.randomUUID()}"` : ''
+        const group = accordion ? ` name="pv-collapse-${++accordionId}"` : ''
         const parts = items.map(item => {
           const [from, to] = item.map!
           const head = /^\s*[-+*]\s+(?::([+-])\s+)?(.+)$/.exec(rows[from])

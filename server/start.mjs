@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cloud, cloudRoutes } from './cloud.mjs';
 import { studio } from './index.mjs';
+import { createLan } from './lan.mjs';
 
 const base = fileURLToPath(new URL('../', import.meta.url));
 const loopback = '127.0.0.1';
@@ -16,27 +17,28 @@ function deployment(env) {
   const remote = mode === 'github';
   const port = Number(env.PORT || (remote ? 3000 : 4319));
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT 必须是 1 到 65535 的整数。');
-  const host = remote ? env.LISTEN_HOST || loopback : loopback;
+  const lan = !remote && env.STUDIO_LAN === '1';
+  const host = remote ? env.LISTEN_HOST || loopback : lan ? '0.0.0.0' : loopback;
   const folder = env.SHIRONE_CONTENT_DIR || resolve(base, '../shirone-content');
   const github = remote || (mode === 'hybrid' && !!(env.GITHUB_CLIENT_ID?.trim() || env.GITHUB_CLIENT_SECRET?.trim()));
   const localURL = new URL(`http://${loopback}:${port}`);
   if (mode === 'hybrid' && github && (!URL.canParse(env.PUBLIC_URL) || new URL(env.PUBLIC_URL).href !== localURL.href)) {
     throw new Error(`混合模式的 PUBLIC_URL 必须是 ${localURL.origin}，并使用对应的 GitHub 回调地址。`);
   }
-  return { mode, port, host, folder, github, localURL };
+  return { mode, port, host, folder, github, localURL, lan };
 }
 
 // Bind only after validating the selected mode. GitHub mode never opens a local content directory.
 export async function createStudio(env = process.env, options = {}) {
-  const { mode, folder, github } = deployment(env);
+  const { mode, folder, github, lan } = deployment(env);
   if (mode === 'github') return cloud(env, options);
   const hybrid = mode === 'hybrid' ? { github: github ? cloudRoutes(env, options, true) : null } : null;
-  return studio(folder, options.trash, hybrid);
+  return studio(folder, options.trash, hybrid, lan ? createLan() : null);
 }
 
 // On a second desktop launch probe loopback only, without cookies, credentials or following redirects.
 export function sameStudio(env) {
-  const { port, mode, github, localURL } = deployment(env);
+  const { port, mode, github, localURL, lan } = deployment(env);
   const host = mode === 'github' ? new URL(env.PUBLIC_URL).host : localURL.host;
   return new Promise(done => {
     const req = request({ hostname: loopback, port, path: '/api/session', agent: false,
@@ -55,7 +57,8 @@ export function sameStudio(env) {
       res.on('end', () => {
         try {
           const session = JSON.parse(data);
-          done(session.mode === mode && (mode !== 'hybrid' || session.github === github));
+          done(session.mode === mode && (mode !== 'hybrid' || session.github === github) &&
+            (session.lan === 'host') === lan);
         } catch { done(false); }
       });
     });
@@ -73,7 +76,7 @@ function openBrowser(url) {
 
 export async function main(env = process.env) {
   try {
-    const { mode, port, host, folder, localURL } = deployment(env);
+    const { mode, port, host, folder, localURL, lan } = deployment(env);
     const shouldOpen = process.argv.includes('--open');
     await access(resolve(base, 'dist/index.html')).catch(() => { throw new Error('请先执行 npm run build。'); });
     const app = await createStudio(env);
@@ -92,6 +95,7 @@ export async function main(env = process.env) {
       return;
     }
     console.log(`Shirone Studio · ${mode}  ${url}`);
+    if (lan) console.log(`手机访问：在电脑上打开 ${localURL.origin}/lan 获取配对码。`);
     if (mode !== 'github') console.log(`内容目录：${folder}`);
     console.log('按 Ctrl+C 关闭。');
     if (shouldOpen) openBrowser(url);
