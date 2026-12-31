@@ -187,10 +187,13 @@ export function Editor({toolbar,entry,library,kind,fromOverview,close,onDirty,no
     style={{'--text-size':size+'px'} as React.CSSProperties} onSubmit={e=>{e.preventDefault();void save()}}>
     {createPortal(<div className="edit-head">
       <button type="button" className="icon-button" aria-label={fromOverview?'返回概览':'返回列表'} onClick={close} disabled={busy}><ArrowLeft size={20}/></button>
-      <h1>{mode==='live' && !readOnly ? <button type="button" className="section-trigger" aria-label="文章大纲"
-        title="文章大纲" popoverTarget="sections" onClick={()=>{setShowMeta(false);setSections(live.current?.outline() ?? [])}}>
-        <span>{caption}</span><CaretDownIcon size={13}/>
-      </button> : caption}</h1>
+      <div className="edit-caption">
+        <h1>{mode==='live' && !readOnly ? <button type="button" className="section-trigger" aria-label="文章大纲"
+          title="文章大纲" popoverTarget="sections" onClick={()=>{setShowMeta(false);setSections(live.current?.outline() ?? [])}}>
+          <span>{caption}</span><CaretDownIcon size={13}/>
+        </button> : caption}</h1>
+        <span className="save-label">{dirty?'未保存':readOnly?'只读':fresh?'':cloud?'已与 GitHub 同步':'已保存到本地'}</span>
+      </div>
       <nav className="section-menu" aria-label="文章大纲" popover="auto" id="sections">
         <button type="button" popoverTarget="sections" popoverTargetAction="hide"
           onClick={()=>form.current?.querySelector('.preview-wrap')?.scrollTo(0,0)}>{caption}</button>
@@ -198,7 +201,6 @@ export function Editor({toolbar,entry,library,kind,fromOverview,close,onDirty,no
           popoverTarget="sections" popoverTargetAction="hide" onClick={()=>live.current?.jump(line)}>{title}</button>)}
         {!sections.length && <p>输入 ## 和空格，添加小节标题</p>}
       </nav>
-      <span className="save-label">{dirty?'未保存':readOnly?'只读':fresh?'':cloud?'已与 GitHub 同步':'已保存到本地'}</span>
       <div className="spacer"/>
       <button type="button" className="icon-button type-toggle" title="排版" aria-label="排版" popoverTarget="typography" onClick={()=>setShowMeta(false)}><TextAaIcon size={20}/></button>
       <div popover="auto" id="typography" className="type-menu">
