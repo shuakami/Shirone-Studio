@@ -1,5 +1,6 @@
 .edit-head,.editor-tools,.modes,.formats,.edit-foot,.checks,.with-action,.archive{display:flex;align-items:center}
 .edit-head{gap:10px;color:var(--ink);min-width:0}
+.edit-caption{display:flex;align-items:baseline;gap:inherit;min-width:0}
 .edit-head h1{font:530 14px/1.5 var(--ui);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:44vw}
 .edit-head .icon-button{flex:none;color:var(--ink)}
 .edit-head .btn{min-height:33px;padding:6px 12px}

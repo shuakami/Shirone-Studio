@@ -45,6 +45,27 @@ try {
   await page.locator('.ov-drafts .ov-entry').click()
   await page.locator('.cm-content').waitFor()
   await idle()
+  // A zero-height inline box exposes the text baseline even at different font sizes.
+  const checkCaption=async()=>{
+    const [title,status]=await page.evaluate(()=>{
+      const baseline=element=>{
+        const marker=document.createElement('span')
+        marker.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline'
+        element.prepend(marker)
+        const y=marker.getBoundingClientRect().top
+        marker.remove()
+        return y
+      }
+      return [baseline(document.querySelector('.section-trigger span') ?? document.querySelector('.edit-head h1')),
+        baseline(document.querySelector('.save-label'))]
+    })
+    assert.ok(Math.abs(title-status)<0.5, 'Editor title and save status should share a baseline')
+  }
+  await checkCaption()
+  await click('源码')
+  await checkCaption()
+  await click('即时')
+  await page.locator('.cm-content').waitFor()
   const series=page.locator('.pv-series summary')
   await series.click()
   await idle()
