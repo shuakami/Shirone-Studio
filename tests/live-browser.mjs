@@ -168,7 +168,7 @@ try {
   await page.keyboard.insertText('树林')
   await page.locator('.pv-tabs button').last().click()
   await page.getByText('第二页内容',{exact:true}).last().waitFor()
-  await tap('＋ 继续写')
+  await tap('继续写')
   await page.keyboard.insertText('接着写下山的路。')
   assert.match(await page.locator('.pv-pane').first().innerText(),/树林/)
   assert.equal(await page.locator('.cm-line').last().innerText(),'接着写下山的路。')

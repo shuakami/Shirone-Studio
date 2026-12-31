@@ -143,14 +143,6 @@
   .source-foot {font-size:12px}
   .source-setup {padding:15px}
 }
-@media(prefers-reduced-motion:no-preference){
-  @keyframes source-arrive {from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
-  .source-body,.cloud-login .cloud-card,.cloud-pick,.source-setup {animation:source-arrive .22s ease-out}
-  .source-option {transition:border-color .18s,background .18s}
-}
-@media(prefers-reduced-motion:reduce) {
-  .source-picker *,.cloud-login *,.cloud-pick * {animation:none!important;transition:none!important}
-}
 
 .icon-button.lan-link:hover,.icon-button.lan-link:focus-visible {color:var(--blue);background:var(--soft)}
 .lan-login {grid-template-columns:minmax(0,1fr)}

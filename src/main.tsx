@@ -1,3 +1,4 @@
+import { usePresence } from './motion'
 import { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BookOpenText, CircleAlert, FileText, Files, GitBranch, Images, MessagesSquare,
@@ -15,6 +16,7 @@ import { Editor } from './Editor'
 import { SyncPanel } from './Sync'
 import '@fontsource-variable/inter'
 import './style.css'
+import './motion.css'
 
 const DataPanel = lazy(()=>import('./DataPanel'))
 const menu = [
@@ -41,6 +43,7 @@ function App() {
   const [fromOverview,setFromOverview] = useState(false)
   const [error,setError] = useState('')
   const [toast,setToast] = useState('')
+  const notice = usePresence<HTMLDivElement,string>(toast || undefined)
   const [loading,setLoading] = useState(true)
   const [dirty,setDirty] = useState(false)
   const [mobile,setMobile] = useState(false)
@@ -154,7 +157,7 @@ function App() {
           {key==='settings' && <div className="group-label">站点</div>}
           <button title={names[key]} aria-label={key==='moments'?'动态（说说）':names[key]} className={'nav-item '+(page===key?'picked':'')} aria-current={page===key?'page':undefined}
             onClick={()=>navigate(key)}>
-            <Icon size={20} trigger="parent"/><span>{names[key]}</span>
+            <Icon size={20} trigger="none"/><span>{names[key]}</span>
             {['posts','moments','series','spec'].includes(key) && library && <small>{count(key)}</small>}
           </button>
           {page===key && editing && library && <Manuscripts entries={library.entries} current={editing} open={openEntry}/>}
@@ -183,7 +186,7 @@ function App() {
         <div className="spacer"/></>}
         {!editing && <LanLink/>}
         {!editing && !['settings','media','sync','data'].includes(page) && <button className="icon-button" disabled={loading} title={cloud?'重新读取仓库内容':'重新读取本地内容'} onClick={()=>reload(true)}><RefreshCw className={loading?'spin':''} size={17}/></button>}
-        <button className="icon-button" title={dark?'切换到浅色':'切换到深色'} onClick={()=>setDark(!dark)}>{dark?<Sun size={19}/>:<Moon size={18}/>}</button>
+        <button className="icon-button theme-toggle" title={dark?'切换到浅色':'切换到深色'} onClick={()=>setDark(!dark)}>{dark?<Sun size={19}/>:<Moon size={18}/>}</button>
       </header>
       <main key={page} className="studio-view">
         {cloud && (!!cloud.expired ? <div className="error cloud-expired" role="alert"><CircleAlert size={16}/>
@@ -214,7 +217,7 @@ function App() {
           </>}
       </main>
     </div>
-    {toast && <div role="status" className="toast"><CheckCircle2 size={18}/>{toast}<button aria-label="关闭" onClick={()=>setToast('')}><X size={16}/></button></div>}
+    {notice.item && <div role="status" inert={!notice.open} aria-hidden={!notice.open} ref={notice.ref} className="toast"><CheckCircle2 size={18}/>{notice.item}<button aria-label="关闭" onClick={()=>setToast('')}><X size={16}/></button></div>}
   </div>
 }
 createRoot(document.getElementById('root')!).render(<CloudGate><ConfirmProvider><App/></ConfirmProvider></CloudGate>)

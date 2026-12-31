@@ -46,11 +46,3 @@ body:has(.studio-confirm[open]) { overflow: hidden; }
   .confirm-card footer { padding:19px 18px 20px }
   .confirm-card .btn { flex:1;padding-inline:8px;min-width:0;min-height:42px;white-space:normal }
 }
-@keyframes confirm-in { from {opacity:0;transform:translateY(9px) scale(.975)} }
-@media(prefers-reduced-motion:no-preference) {
-  .studio-confirm[open] { animation:confirm-in .18s cubic-bezier(.2,.65,.3,1) }
-  .studio-confirm[open]::backdrop { animation:studio-fade .16s ease-out }
-}
-@media(prefers-reduced-motion:reduce) {
-  .studio-confirm button { transition:none }
-}

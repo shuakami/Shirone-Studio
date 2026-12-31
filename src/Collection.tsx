@@ -1,6 +1,6 @@
 import { useCloud } from './Cloud'
 import { useEffect, useState, useRef } from 'react'
-import { ArrowDownWideNarrow, FileSearch, Plus, Search, Pin, SlidersHorizontal, X,
+import { ArrowDownWideNarrow, FileSearch, PenLine, MessagesSquare, LibraryBig, Search, Pin, SlidersHorizontal, X,
   LockKeyhole } from './icons'
 import { names, postCategory, titleOf, type Kind, type Library, type Entry } from './api'
 
@@ -12,6 +12,7 @@ export function Collection({library,kind,open,create}:{library:Library,kind:Kind
   const [reverse,setReverse] = useState(false)
   const search=useRef<HTMLInputElement>(null)
   const publishable=kind==='posts'||kind==='moments'
+  const CreateIcon=kind==='series'?LibraryBig:kind==='moments'?MessagesSquare:PenLine
   const name=names[kind]
   const all=library.entries.filter(e=>e.path.startsWith(`content/${kind}/`))
   const members=new Map<string,number>()
@@ -44,11 +45,11 @@ export function Collection({library,kind,open,create}:{library:Library,kind:Kind
     <section className="hero">
       <div>
         <h1 className="page-title">{kind==='moments'?'动态（说说）':name}{kind!=='spec'?'管理':''}</h1>
-        <p>{publishable?<>共 {all.length} {kind==='moments'?'条说说':'篇文章'}<span>·</span>{all.filter(e=>status(e)==='可发布').length} 可发布<span>·</span>{draftCount} 草稿</>:kind==='series'?`共 ${all.length} 个系列`:`共 ${all.length} 个页面`}</p>
+        <p className="collection-counts">{publishable?<><span>共 {all.length} {kind==='moments'?'条说说':'篇文章'}</span><span>{all.filter(e=>status(e)==='可发布').length} 可发布</span><span>{draftCount} 草稿</span></>:kind==='series'?`共 ${all.length} 个系列`:`共 ${all.length} 个页面`}</p>
         {kind==='moments' && <p>说说在博客的「动态」页 /moments/ 按时间展示，可按标签筛选。</p>}
         {kind==='series' && <p>系列单独显示在 /series/。在文章属性中选择「所属系列」即可收录文章。</p>}
       </div>
-      {kind!=='spec' && (!cloud || cloud.workspace.writable && !cloud.expired) && <button className="btn primary" onClick={()=>create(kind)}><Plus size={17}/>新建{name}</button>}
+      {kind!=='spec' && (!cloud || cloud.workspace.writable && !cloud.expired) && <button className="btn primary" onClick={()=>create(kind)}><CreateIcon size={17}/>新建{name}</button>}
     </section>
     <section className="collection">
       <div className="tools">

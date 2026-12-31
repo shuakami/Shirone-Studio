@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { usePresence } from './motion'
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { CircleAlert, FilePenLine, Trash2, X, type StudioIcon } from './icons'
 import './confirm.css'
 
@@ -22,6 +23,7 @@ export function useConfirm() {
 
 export function ConfirmProvider({children}:{children:ReactNode}) {
   const [question,setQuestion] = useState<Question>()
+  const modal = usePresence<HTMLDialogElement,Question>(question)
   const pending = useRef<((accepted:boolean)=>void) | null>(null)
   const confirm = useCallback<Confirm>(options=>{
     // A second trigger must never replace the decision that is on screen.
@@ -41,17 +43,19 @@ export function ConfirmProvider({children}:{children:ReactNode}) {
   }
   return <Context.Provider value={confirm}>
     {children}
-    {question && <ConfirmDialog question={question} finish={finish}/>}
+    {modal.item && <ConfirmDialog dialog={modal.ref} key={modal.session} open={modal.open} question={modal.item} finish={finish}/>}
   </Context.Provider>
 }
 
 const icons = {primary:CircleAlert,warning:FilePenLine,danger:Trash2}
-function ConfirmDialog({question,finish}:{question:Question;finish:(accepted:boolean)=>void}) {
-  const dialog = useRef<HTMLDialogElement>(null)
+function ConfirmDialog({question,finish,dialog,open}:{
+  question:Question; finish:(accepted:boolean)=>void; dialog:RefObject<HTMLDialogElement|null>; open:boolean
+}) {
   const cancel = useRef<HTMLButtonElement>(null)
   const backdrop = useRef(false)
   const {tone, title, message, details, icon:Icon=icons[tone]} = question
   useLayoutEffect(()=>{
+    if (!open) return
     const modal = dialog.current!
     // The native top layer also works when a data form is already open.
     modal.showModal()
@@ -68,8 +72,8 @@ function ConfirmDialog({question,finish}:{question:Question;finish:(accepted:boo
       window.removeEventListener('keydown',blockShortcuts,true)
       modal.close()
     }
-  },[])
-  return <dialog className="studio-confirm" data-tone={tone} ref={dialog} role="alertdialog"
+  },[dialog,open])
+  return <dialog inert={!open} aria-hidden={!open} className="studio-confirm" data-tone={tone} ref={dialog} role="alertdialog"
     aria-modal="true" aria-labelledby="confirm-title" aria-describedby={details?'confirm-message confirm-details':'confirm-message'}
     onCancel={event=>{event.preventDefault();finish(false)}}
     onPointerDown={event=>{backdrop.current=event.target===event.currentTarget}}

@@ -1,9 +1,10 @@
+import { usePresence, useSheetMotion } from './motion'
 import { createPortal } from 'react-dom'
 import { useCloud } from './Cloud'
 import { useConfirm } from './Confirm'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CaretDownIcon, CornersOutIcon, CornersInIcon, TextAaIcon, Archive, ArrowLeft, Ellipsis,
-  Bold, Code2, FilePenLine, FileText, Heading2, ImagePlus, Italic,
+  Bold, Code2, FilePenLine, FileText, Heading2, Picture, Italic,
   Link2, List, X, Quote, Settings2, CircleAlert, Sparkles,
   Blocks, Undo2, Redo2, LibraryBig, CircleDot } from './icons'
 import type {EditorState} from '@codemirror/state'
@@ -55,8 +56,9 @@ export function Editor({toolbar,entry,library,kind,fromOverview,close,onDirty,no
   const [size,setSize]=useState(()=>Math.max(14,Math.min(24,Number(localStorage.getItem('studio-text-size')) || 17)))
   const [moreTools,setMoreTools]=useState(false)
   const [showMeta,setShowMeta]=useState(false)
+  const sheet=useSheetMotion()
   const metaButton=useRef<HTMLButtonElement>(null)
-  const metaPanel=useRef<HTMLDivElement>(null)
+  const {ref:metaPanel,item:renderMeta}=usePresence<HTMLDivElement,boolean>(showMeta || undefined)
   const [busy,setBusy] = useState(false)
   const [error,setError]=useState('')
   const [picker,setPicker]=useState<'body'|'cover'|'moment'>()
@@ -202,9 +204,9 @@ export function Editor({toolbar,entry,library,kind,fromOverview,close,onDirty,no
       <div popover="auto" id="typography" className="type-menu">
         <div>字号<button type="button" aria-label="缩小字号" disabled={size<=14} onClick={()=>{
           setSize(size-1);localStorage.setItem('studio-text-size',String(size-1))
-        }}>−</button><output>{size}</output><button type="button" aria-label="放大字号" disabled={size>=24} onClick={()=>{
+        }}><span className="size-small">字</span></button><output>{size}</output><button type="button" aria-label="放大字号" disabled={size>=24} onClick={()=>{
           setSize(size+1);localStorage.setItem('studio-text-size',String(size+1))
-        }}>＋</button></div>
+        }}><span className="size-large">字</span></button></div>
         <div>正文{[false,true].map(value=><button key={String(value)} type="button" aria-pressed={serif===value}
           onClick={()=>{setSerif(value);localStorage.setItem('studio-serif',String(value))}}>{value?'宋体':'黑体'}</button>)}</div>
       </div>
@@ -218,12 +220,12 @@ export function Editor({toolbar,entry,library,kind,fromOverview,close,onDirty,no
     </div>,toolbar)}
     {error&&<div className="error" role="alert"><CircleAlert size={17}/>{error}</div>}
     <fieldset disabled={busy} className="edit-grid">
-      <section className="sheet">
+      <section ref={sheet} className="sheet">
         {kind!=='moments' && mode==='source' && <input readOnly={readOnly} aria-label="标题" className="entry-title" placeholder={`输入${names[kind]}标题`} value={read('title')} onChange={e=>update('title',e.target.value)}/>}
         <div className="editor-tools">
           <div className={moreTools?'formats expanded':'formats'} hidden={readOnly}>
             {tools.map(([label,Icon,before,after,text])=><button key={label} className="icon-button" type="button" title={label} onMouseDown={e=>e.preventDefault()} onClick={()=>insert(before,after,text)}><Icon size={16}/></button>)}
-            <button className="icon-button" type="button" title="插入图片" onClick={()=>selectImage('body')}><ImagePlus size={16}/></button>
+            <button className="icon-button" type="button" title="插入图片" onClick={()=>selectImage('body')}><Picture size={16}/></button>
             <button className="snippet-tool" type="button" title="插入组件" aria-label="插入组件"
               popoverTarget="snippets" onMouseDown={e=>e.preventDefault()}>
               <Blocks size={16}/><span>组件</span>
@@ -262,11 +264,11 @@ export function Editor({toolbar,entry,library,kind,fromOverview,close,onDirty,no
             <button type="button" className="icon-button" title="重做" onClick={()=>live.current?.history('redo')}><Redo2 size={16}/></button>
           </div>}
           <span className="entry-path" title={path}>{path}</span>
-          {mode==='live' && !readOnly ? <span className="enter-help">Enter 分段 · Shift+Enter 换行</span>
+          {mode==='live' && !readOnly ? <span className="enter-help"><kbd>Enter</kbd> 分段 <kbd>Shift</kbd> <kbd>Enter</kbd> 换行</span>
             : <span>{body.replace(/\s/g,'').length} 字符</span>}
         </div>
       </section>
-      {showMeta && <div className="attributes" id="entry-meta" role="region" aria-label="文稿属性" tabIndex={-1} ref={metaPanel}>
+      {renderMeta && <div inert={!showMeta} aria-hidden={!showMeta} className="attributes" id="entry-meta" role="region" aria-label="文稿属性" tabIndex={-1} ref={metaPanel}>
         <header><h2>{names[kind]}属性</h2>
           <button className="icon-button" aria-label="关闭属性" type="button" onClick={closeMeta}><X size={18}/></button>
         </header>
@@ -292,7 +294,7 @@ export function Editor({toolbar,entry,library,kind,fromOverview,close,onDirty,no
         {(kind==='posts'||kind==='spec')&&<label>摘要<textarea rows={3} value={read('description')} placeholder="简短描述内容" onChange={e=>update('description',e.target.value)}/></label>}
         {kind==='posts'&&<>
           <label>封面<div className="with-action"><input value={read('image')} placeholder="图片地址" onChange={e=>update('image',e.target.value)}/>
-            <button className="btn" title="选择封面" type="button" onClick={()=>selectImage('cover')}><ImagePlus size={16}/></button></div></label>
+            <button className="btn" title="选择封面" type="button" onClick={()=>selectImage('cover')}><Picture size={16}/></button></div></label>
           <AttributeSelect label="所属系列" icon={LibraryBig} value={read('series').trim()}
             options={[{value:'',label:'不属于系列'},...series.map(s=>({value:s.slug,label:s.title,detail:s.slug}))]}
             onChange={value=>{
@@ -315,7 +317,7 @@ export function Editor({toolbar,entry,library,kind,fromOverview,close,onDirty,no
               <button type="button" className="icon-button" aria-label={`移除配图 ${i+1}`} onClick={()=>update('images',pictures.filter((_,n)=>n!==i))}><X size={15}/></button>
             </div>)}
             {!readOnly && <div className="with-action">
-              <button type="button" className="btn" onClick={()=>selectImage('moment')}><ImagePlus size={15}/>选图</button>
+              <button type="button" className="btn" onClick={()=>selectImage('moment')}><Picture size={15}/>选图</button>
               <button type="button" className="btn" onClick={()=>update('images',[...pictures,{src:'',alt:''}])}><Link2 size={15}/>添加地址</button>
             </div>}
           </div>

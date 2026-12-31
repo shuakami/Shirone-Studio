@@ -174,7 +174,7 @@ export function SyncPanel({notify,onSynced}:{notify:(msg:string)=>void; onSynced
         {remoteReady ? <>
           <div className="sync-row"><Cloud size={16}/><strong>{state.remote}</strong><bdi className="sync-url">{state.url}</bdi></div>
           <div className="sync-row sync-summary">
-            <strong>领先 {state.ahead} · 落后 {state.behind}</strong>
+            <strong>领先 {state.ahead}，落后 {state.behind}</strong>
             <span>基于本地记录，点击「检查远程」更新。检查不会改动本地文件。</span>
           </div>
           {state.behind>0 && <p className="sync-warning">{state.ahead ? '本地和远程分支都已有新提交，请在 Git 客户端合并后刷新。' : files.length ? '本地有未提交的更改，请先处理这些更改再拉取。' : '远程有新提交，请先拉取再推送。'}</p>}

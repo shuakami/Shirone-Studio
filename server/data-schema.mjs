@@ -133,7 +133,7 @@ function checkFields(fields, value, original, path) {
   for (const f of fields) {
     const current = value[f.key]
     const previous = original?.[f.key]
-    const label = `${path} · ${f.label}`
+    const label = `${path} / ${f.label}`
     if (current === undefined && !f.required) {
       if (f.type === 'group' && previous && Object.keys(previous).some(k => !f.fields.some(p => p.key === k))) {
         invalid(`${label} 含自定义字段，不能直接移除。`)

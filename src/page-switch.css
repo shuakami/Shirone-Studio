@@ -20,7 +20,3 @@
 .page-switch[aria-checked=true] .switch-status {color:var(--blue)}
 .switch-error {flex-wrap:wrap;font-size:13px}
 .switch-error span {min-width:min(140px,100%)}
-@media(prefers-reduced-motion:no-preference) {
-  .switch-track {transition:background .18s ease,outline .18s ease}
-  .switch-track > span {transition:transform .19s ease}
-}

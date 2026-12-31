@@ -35,7 +35,10 @@ function SeriesCard({entry,library}:Props) {
   posts.sort((a,b)=>Number(a.meta.seriesOrder ?? Infinity)-Number(b.meta.seriesOrder ?? Infinity)
     || String(a.meta.published).localeCompare(String(b.meta.published)))
   return <details className="pv-series">
-    <summary><LibraryBig size={18}/>{titleOf(series)}<small>第 {posts.indexOf(entry)+1} / {posts.length} 篇</small></summary>
+    <summary><LibraryBig size={18}/><span className="series-title">{titleOf(series)}</span>
+      <small>{posts.length>1 ? `第 ${posts.indexOf(entry)+1} 篇，共 ${posts.length} 篇` : '共 1 篇'}</small>
+      <span className="series-action"><span>目录</span><span>收起</span></span>
+    </summary>
     <ol>{posts.map(e=><li key={e.path} aria-current={entry===e?'true':undefined}>{titleOf(e)}</li>)}</ol>
   </details>
 }
@@ -46,7 +49,7 @@ function Cover({entry}:{entry:Entry}) {
   const local = localImage(src,entry.path)
   if (local) return <img className="pv-cover" alt="文章封面" src={local}/>
   if (webUrl(src)) return load ? <img className="pv-cover" alt="文章封面" src={src} referrerPolicy="no-referrer"/>
-    : <button type="button" className="pv-remote" onClick={()=>setLoad(true)}>点击加载封面 · {new URL(src).hostname}</button>
+    : <button type="button" className="pv-remote" onClick={()=>setLoad(true)}>加载来自 {new URL(src).hostname} 的封面</button>
   return null
 }
 

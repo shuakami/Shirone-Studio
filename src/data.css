@@ -113,9 +113,3 @@ body:has(.entity-dialog[open]) {overflow:hidden}
   .entity-fields {grid-template-columns:minmax(0,1fr);gap:14px}
   .entity-sub {padding:10px 11px 13px}
 }
-@media (prefers-reduced-motion:no-preference) {
-  .entity-card,.entity-dialog[open] {animation:studio-arrive .18s ease-out}
-  .entity-dialog::backdrop {animation:studio-fade .18s ease}
-  .entity-kinds svg {transition:transform .2s ease}
-  .entity-kinds button:hover svg {transform:translateY(-2px)}
-}

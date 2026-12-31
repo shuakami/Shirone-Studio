@@ -95,7 +95,7 @@ export async function main(env = process.env) {
       openBrowser(url);
       return;
     }
-    console.log(`Shirone Studio · ${mode}  ${url}`);
+    console.log(`Shirone Studio  ${mode}  ${url}`);
     if (lan) console.log(env.STUDIO_LAN_DIRECT?.trim()
       ? `局域网免配对访问：http://${env.STUDIO_LAN_DIRECT.trim()}:${port}/`
       : `手机访问：在电脑上打开 ${localURL.origin}/lan 获取配对码。`);

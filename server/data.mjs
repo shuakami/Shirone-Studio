@@ -33,7 +33,7 @@ function checkShape(item, fields, path) {
   for (const field of fields) {
     const value = item[field.key];
     if (value === undefined) continue;
-    const label = `${path} · ${field.label}`;
+    const label = `${path} / ${field.label}`;
     if (field.type === 'group') checkShape(value, field.fields, label);
     else if (field.type === 'list') {
       if (!Array.isArray(value)) fail(`${label} 应为列表。`);

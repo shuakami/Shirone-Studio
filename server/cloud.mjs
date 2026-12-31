@@ -112,6 +112,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const port = Number(process.env.PORT || 3000);
   const server = cloud();
   server.listen(port, process.env.LISTEN_HOST || '127.0.0.1', () => {
-    console.log(`Shirone Studio · GitHub  ${new URL(process.env.PUBLIC_URL).origin}`);
+    console.log(`Shirone Studio  GitHub  ${new URL(process.env.PUBLIC_URL).origin}`);
   });
 }

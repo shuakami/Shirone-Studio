@@ -69,7 +69,7 @@ function SourcePicker({github,select}:{github:boolean;select:(source:Source)=>vo
           <span className="source-icon"><GitBranch size={23}/></span>
           <strong>GitHub 仓库</strong>
           <span>登录 GitHub 并选择仓库与分支。保存、上传和删除会直接提交到该分支。</span>
-          <span className="source-enter">{github?'连接 GitHub':setup?'收起配置说明':'未配置 · 查看开启方式'}</span>
+          <span className="source-enter">{github?'连接 GitHub':setup?'收起配置说明':'查看配置方法'}</span>
         </button>
       </div>
       {!github && <section className="source-setup" id="source-setup" hidden={!setup}>
@@ -185,7 +185,7 @@ function WorkspacePicker({session,connect,cancel,logout,leaving}:{
         </form>
         <div className="cloud-results">
           {repos.map(item=><button key={item.fullName} disabled={locked} aria-pressed={repo===item} className="cloud-repo" onClick={()=>choose(item)}>
-            <BookMarked size={19}/><span><strong>{item.fullName}</strong><small>{item.private?'私有':'公开'} · {item.writable?'可写':'只读'}</small></span>
+            <BookMarked size={19}/><span><strong>{item.fullName}</strong><small>{item.private?'私有':'公开'}，{item.writable?'可写':'只读'}</small></span>
             {repo===item && <Check size={18}/>}
           </button>)}
           {!reading && !repoError && !repos.length && <p className="cloud-empty">{query?'没有匹配的仓库，试试其他名称。':'没有可访问的仓库，请检查 GitHub 授权后刷新。'}</p>}
@@ -343,6 +343,6 @@ export function CloudNotice() {
   const {workspace} = cloud
   return <div className="cloud-notice">
     <Cloud size={16}/><span><bdi>{workspace.fullName}</bdi> / <strong><bdi>{workspace.branch}</bdi></strong></span>
-    <span>{workspace.writable?'保存、上传和删除将直接提交到此分支。':'只读模式 · 当前分支不可修改。'}</span>
+    <span>{workspace.writable?'保存、上传和删除将直接提交到此分支。':'当前分支为只读。'}</span>
   </div>
 }

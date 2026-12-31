@@ -33,12 +33,16 @@
 @container (width < 540px) {
   .pv-article { padding:20px 16px 24vh; font-size:clamp(15px,var(--text-size),21px); line-height:1.85 }
 }
-.pv-series { background:var(--bg); padding:13px 16px; border-radius:12px; margin:20px 0; font-size:14px }
-.pv-series summary { gap:8px; cursor:pointer; font-weight:600; color:var(--blue) }
+.pv-series { margin:20px 0; font-size:14px }
+.pv-series summary { min-height:42px; gap:8px; cursor:pointer; font-weight:600; color:var(--blue) }
 .pv-series summary small { color:var(--muted); font-weight:400; margin-left:auto; flex:none }
-.pv-series summary::after { content:'＋' }
-.pv-series[open] summary::after { content:'－' }
-.pv-series ol { margin-bottom:0; padding-left:24px }
+.pv-series summary::-webkit-details-marker { display:none }
+.series-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.series-action { display:grid; flex:none; font-size:13px; font-weight:550; margin-left:4px }
+.series-action span { grid-area:1/1 }
+.pv-series:not([open]) .series-action span:last-child,
+.pv-series[open] .series-action span:first-child { opacity:0; visibility:hidden }
+.pv-series ol { margin:4px 0 12px; padding-left:30px; color:var(--muted) }
 .pv-series [aria-current=true] { font-weight:650; color:var(--blue) }
 @container (width < 460px) {
   .pv-details { font-size:12px; gap:6px 12px; margin-bottom:24px }
