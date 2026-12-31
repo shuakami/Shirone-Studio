@@ -51,7 +51,7 @@ export function Collection({library,kind,open,create}:{library:Library,kind:Kind
       </div>
       {kind!=='spec' && (!cloud || cloud.workspace.writable && !cloud.expired) && <button className="btn primary" onClick={()=>create(kind)}><CreateIcon size={17}/>新建{name}</button>}
     </section>
-    <section className="collection">
+    <section className={`collection collection-${kind}`}>
       <div className="tools">
         <div className="tabs">{tabs.map(item=><button key={item} aria-pressed={item===filter} onClick={()=>setFilter(item)}>{item}</button>)}</div>
         <div className="filters">
@@ -67,16 +67,18 @@ export function Collection({library,kind,open,create}:{library:Library,kind:Kind
         </div>
       </div>
       <div className="data-grid column-names">
+        {kind==='posts' && <span className="row-index-heading" aria-hidden="true"/>}
         <span>{kind==='moments'?'说说内容':`${name}标题`}</span>
         <span className="col-group">{kind==='moments'?'地点':kind==='spec'?'文件名':kind==='series'?'默认分类':'分类'}</span>
         {publishable?<button className="date-sort" onClick={()=>setReverse(!reverse)}>发布日期<ArrowDownWideNarrow size={13} style={{transform:reverse?'scaleY(-1)':''}}/></button>:<span>{kind==='series'?'关联文章（非草稿）':''}</span>}
         <span>{kind!=='spec'?'状态':''}</span>
       </div>
-      {sorted.map(e=>{
+      {sorted.map((e,rowIndex)=>{
         const label = status(e)
         const path=e.path.split('/').slice(2).join('/')
         const group=kind==='spec'?path:kind==='moments'?e.meta.location:kind==='posts'?postCategory(e,library)||'未分类':e.meta.defaultCategory
         return <button className="data-grid data-row" key={e.path} disabled={!!e.error} title={e.error||path} onClick={()=>open(e)}>
+          {kind==='posts' && <span className="row-index" aria-hidden="true">{String(rowIndex+1).padStart(2,'0')}</span>}
           <span className="item-name">
             {!!e.meta.pinned && <Pin size={14} className="pinned" trigger="none"/>}
             {!!(e.meta.encrypted||e.meta.password)&&<LockKeyhole size={14}/>}
@@ -84,7 +86,7 @@ export function Collection({library,kind,open,create}:{library:Library,kind:Kind
           </span>
           <span className="col-group">{String(group||'—')}</span>
           <span className="date">{kind==='series'?`${members.get(path.replace(/\.md$/,''))??0} 篇`:String(e.meta.published||'').slice(0,10)}</span>
-          {kind!=='spec'?<span className={'status'+(e.error?' invalid':e.meta.draft||label==='连载中'?' draft':'')}><i/>{label}</span>:<span/>}
+          {kind!=='spec'?<span className={'status'+(e.error?' invalid':e.meta.draft||label==='连载中'?' draft':'')}>{label}</span>:<span/>}
 
         </button>
       })}
