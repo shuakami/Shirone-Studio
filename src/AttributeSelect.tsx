@@ -52,20 +52,18 @@ function ChoiceMenu({label,icon:Icon,options,value,allowCreate,anchor,close,onCh
       const height=viewport?.height??window.innerHeight
       const x=viewport?.offsetLeft??0
       const y=viewport?.offsetTop??0
-      const rect=anchor.getBoundingClientRect()
-      const sheet=width<=700 || (width<=1024 && matchMedia('(pointer:coarse)').matches)
-      const below=y+height-rect.bottom-18
-      const above=rect.top-y-18
-      const up=below<330 && above>below
-      const full=sheet || Math.max(above,below)<210
-      const w=full?width:Math.min(width-24,Math.max(rect.width,312))
-      const left=full?x:Math.max(x+12,Math.min(rect.right-w,x+width-w-12))
+      // The choices take the place of the property panel without changing its scroll position.
+      const panel=anchor.closest('.attributes')?.getBoundingClientRect()
+      const full=width<=700 || (width<=1024 && matchMedia('(pointer:coarse)').matches)
+      const w=full?width:Math.min(width-24,panel?.width??350)
+      const left=full?x:Math.max(x+12,Math.min(panel?.left??x+width-w-24,x+width-w-12))
+      const top=Math.max(y+12,Math.min(panel?.top??54,y+height-200))
       modal.classList.toggle('as-sheet',full)
       Object.assign(modal.style,{
         width:`${w}px`,left:`${left}px`,
-        maxHeight:`${full?Math.min(height-12,Math.max(350,height*.78)):Math.min(440,up?above:below)}px`,
-        top:full||up?'auto':`${rect.bottom+6}px`,
-        bottom:full?`${window.innerHeight-y-height}px`:up?`${window.innerHeight-rect.top+6}px`:'auto',
+        maxHeight:`${full?Math.min(height-12,Math.max(350,height*.78)):y+height-top-16}px`,
+        top:full?'auto':`${top}px`,
+        bottom:full?`${window.innerHeight-y-height}px`:'auto',
       })
     }
     position()

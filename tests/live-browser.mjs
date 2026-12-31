@@ -45,7 +45,14 @@ try {
     const r=el.getBoundingClientRect()
     return r.left>=0 && r.top>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1 && el.scrollWidth<=el.clientWidth
   })
+  const flat=async locator=>assert.deepEqual(await locator.evaluate(el=>{
+    const s=getComputedStyle(el)
+    return [s.borderWidth,s.boxShadow]
+  }),['0px','none'])
+  await flat(page.locator('.attributes'))
+  await flat(button('所属系列'))
   await tap('所属系列')
+  await flat(menu)
   if(process.env.STUDIO_UI_SNAPSHOTS) await page.screenshot({path:'.preview/series-phone.png',animations:'disabled'})
   await page.setViewportSize({width:320,height:480})
   await page.waitForFunction(()=>document.querySelector('.attribute-menu')?.offsetWidth===320)
@@ -155,7 +162,9 @@ try {
   assert.equal(await input('系列序号').count(),0)
   await body.click()
   await page.keyboard.press('Control+End')
-  await input('插入组件').selectOption({label:'标签页'})
+  await tap('插入组件')
+  await flat(page.locator('#snippets'))
+  await tap('标签页')
   await page.keyboard.insertText('树林')
   await page.locator('.pv-tabs button').last().click()
   await page.getByText('第二页内容',{exact:true}).last().waitFor()

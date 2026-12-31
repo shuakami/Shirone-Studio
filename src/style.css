@@ -2,12 +2,12 @@
   --bg:#fff;--paper:#fff;--ink:#262831;--muted:#6c717a;--line:#e7e9ee;--blue:#245fc1;--soft:#edf4ff;--red:#c03f46;
   --green:#11835b;--ok-bg:#e9f8f0;--amber:#ac6516;--warn-bg:#fff5e1;--sky:#eeefe9;--serif: Georgia, 'Songti SC', 'Noto Serif CJK SC', SimSun, serif;
   --ui: 'Inter Variable','Microsoft YaHei UI','PingFang SC',system-ui,sans-serif;
-  --rail:#f4f6f9;
+  --rail:#f4f6f9;--menu:#f2f6fd;--menu-active:#deebff;
   --pick:#225f9b1c;--ease-out:cubic-bezier(.23,1,.32,1);
   color:var(--ink);background:var(--bg);font:14px/1.55 var(--ui);
 }
 :root[data-theme=dark]{
-  color-scheme:dark;--rail:#26292e;--pick:#eef6ff1c;--bg:#191b20;--paper:#202329;--ink:#f4f2ea;--muted:#b3b4bc;--line:#393c43;--soft:#293452;--blue:#a0b9ff;--red:#ff9497;
+  color-scheme:dark;--rail:#26292e;--menu:#252c38;--menu-active:#324260;--pick:#eef6ff1c;--bg:#191b20;--paper:#202329;--ink:#f4f2ea;--muted:#b3b4bc;--line:#393c43;--soft:#293452;--blue:#a0b9ff;--red:#ff9497;
   --green:#77dfae;--ok-bg:#173e36;--amber:#f9c570;--warn-bg:#403425;--sky:#262b36;
 }
 *{box-sizing:border-box}
@@ -21,11 +21,21 @@ input,select,textarea{background-color:var(--paper);border:1px solid var(--line)
 input::placeholder,textarea::placeholder{color:var(--muted);opacity:.78}
 input:focus,select:focus,textarea:focus{border-color:var(--blue)}
 input[type=checkbox]{cursor:pointer;accent-color:var(--blue)}
-select{cursor:pointer}
+select{cursor:pointer;border:0;background-color:var(--rail)}
+select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@supports (appearance:base-select){
+  select,select::picker(select){appearance:base-select}
+  select::picker(select){border:0;border-radius:11px;background:var(--menu);color:var(--ink);padding:6px;margin-block:5px;box-shadow:none}
+  select option{border-radius:7px;min-height:36px;padding:7px 10px}
+  select option:is(:checked,:hover,:focus-visible){background:var(--menu-active);color:var(--blue)}
+  .ov-period select::picker-icon{display:none}
+}
 textarea{resize:vertical}
 svg{flex:none}
 /* Keep focus and pointer events on the control, including after a modal closes. */
 .kubai-icon,.kubai-icon *{pointer-events:none}
+:root[data-theme=dark] .kubai-duotone{--kd-b:color-mix(in srgb,currentColor 34%,var(--bg))}
+.btn.primary .kubai-duotone{--kd-b:#1551aa}
 .sidebar .nav-item.picked,.manuscript[aria-current]{background:var(--soft);color:var(--blue)}
 .sidebar .nav-item:not(.picked) .kubai-icon{color:color-mix(in srgb,var(--ink) 76%,var(--blue))}
 .spacer{flex:1}
@@ -173,7 +183,7 @@ main{padding:28px 36px 44px;max-width:1500px;margin:0 auto}
   .main{margin-left:0}
   .sidebar{visibility:hidden;transform:translateX(-100%);width:min(298px,87vw);padding-top:env(safe-area-inset-top)}
   .sidebar .brand{font-size:17px}
-  .sidebar{box-shadow:0 0 42px #1a325026;border-radius:0 20px 20px 0}
+  .sidebar{border-radius:0 20px 20px 0}
   .manuscript,.manuscripts label{height:44px}
   .manuscripts input{font-size:16px}
   .sidebar .brand button{display:inline-flex}
