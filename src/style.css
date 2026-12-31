@@ -128,7 +128,7 @@ main{padding:28px 36px 44px;max-width:1500px;margin:0 auto}
 .tabs button{min-width:0;font-size:13px;line-height:30px;border-radius:0;color:var(--muted);position:relative}
 .tabs button:hover{color:var(--ink)}
 .tabs button[aria-pressed=true]{color:var(--blue);font-weight:650}
-.tabs button[aria-pressed=true]::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--blue)}
+.tabs button[aria-pressed=true]::after{display:none}
 .tabs,.modes{position:relative;isolation:isolate}
 .tabs::before,.modes::before{content:'';position:absolute;z-index:-1;pointer-events:none}
 .filters{gap:12px}

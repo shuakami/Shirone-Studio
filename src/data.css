@@ -118,7 +118,7 @@ body:has(.entity-dialog[open]) {overflow:hidden}
 .entity-kinds { border:0; border-radius:0; background:transparent; padding:0 0 10px; gap:3px; overflow-x:auto; }
 .entity-kinds button { flex-direction:row; gap:8px; justify-content:flex-start; padding:10px 13px; border-radius:10px; white-space:nowrap; }
 .entity-kinds button svg { opacity:.6; }
-.entity-kinds button[aria-pressed=true] { background:transparent; color:var(--blue); box-shadow:inset 0 -2px var(--blue); }
+.entity-kinds button[aria-pressed=true] { background:transparent; color:var(--blue); box-shadow:none; }
 .entity-kinds button[aria-pressed=true] svg { opacity:1; }
 .entity-card { border:0; border-radius:0; background:transparent; overflow:visible; }
 .entity-header { padding:12px 0 18px; }
