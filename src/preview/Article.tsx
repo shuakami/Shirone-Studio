@@ -1,5 +1,5 @@
 import {useMemo, useState, type CSSProperties, type ReactNode} from 'react'
-import {CalendarDays, Clock3, FileText, FolderOpen, LibraryBig, PencilLine, Tags} from 'lucide-react'
+import { CalendarDays, Clock3, FileText, FolderOpen, LibraryBig, PencilLine, Tags } from '../icons'
 import {Hct, hexFromArgb, SchemeContent, SchemeExpressive, SchemeFidelity, SchemeFruitSalad,
   SchemeMonochrome, SchemeNeutral, SchemeRainbow, SchemeTonalSpot, SchemeVibrant} from '@material/material-color-utilities'
 import readingTime from 'reading-time/lib/reading-time'
@@ -47,11 +47,11 @@ function Cover({entry}:{entry:Entry}) {
   if (local) return <img className="pv-cover" alt="文章封面" src={local}/>
   if (webUrl(src)) return load ? <img className="pv-cover" alt="文章封面" src={src} referrerPolicy="no-referrer"/>
     : <button type="button" className="pv-remote" onClick={()=>setLoad(true)}>点击加载封面 · {new URL(src).hostname}</button>
-  return <hr/>
+  return null
 }
 
 export function Article({entry, library, children, titleInput}:Props & {children:ReactNode; titleInput?:ReactNode}) {
-  const colors = useMemo(()=>palette(library.themeColor),[library.themeColor])
+  const colors = useMemo(()=>library.themeColor ? palette(library.themeColor) : undefined,[library.themeColor])
   const post = entry.path.startsWith('content/posts/')
   const {published,updated,tags,series} = entry.meta
   const category = postCategory(entry,library)
@@ -60,18 +60,17 @@ export function Article({entry, library, children, titleInput}:Props & {children
     .replace(/^(?:::{1,}.*|```.*)$/gm,'').replace(/[*`#>~_|]/g,'')),[entry.body])
   const card = post && !!series && library.seriesCard!=='hidden' && <SeriesCard entry={entry} library={library}/>
   return <article className="pv-article" lang="zh-CN" style={colors}>
-    {post && <div className="pv-stats">
-      <span><FileText/>{stats.words} 字</span><span><Clock3/>{Math.max(1,Math.round(stats.minutes))} 分钟</span>
-    </div>}
     {title && <h1 className="pv-title">{title}</h1>}
     {(post || !!published) && <div className="pv-details">
       {!!published && <span><CalendarDays/>{String(published)}</span>}
       {!!updated && updated!==published && <span><PencilLine/>{String(updated)}</span>}
       {post && <span><FolderOpen/>{category || '未分类'}</span>}
       {Array.isArray(tags) && tags.length>0 && <span><Tags/>{tags.join(' / ')}</span>}
+      {post && <span className="pv-stats"><FileText/>{stats.words} 字</span>}
+      {post && <span className="pv-stats"><Clock3/>{Math.max(1,Math.round(stats.minutes))} 分钟</span>}
     </div>}
     {library.seriesCard==='top' && card}
-    {post && <div className="pv-copy pv-banner"><Cover key={String(entry.meta.image)} entry={entry}/></div>}
+    {post && !!entry.meta.image && <div className="pv-copy pv-banner"><Cover key={String(entry.meta.image)} entry={entry}/></div>}
     {children}
     {library.seriesCard!=='top' && card}
   </article>

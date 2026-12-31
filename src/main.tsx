@@ -1,13 +1,16 @@
 import { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BookOpenText, CircleAlert, FileText, Files, GitBranch, Images, MessagesSquare, Moon, Sun, Menu, LayoutDashboard, FolderGit2,
-  Cloud, LogOut, ArrowLeftRight, PanelsTopLeft, Settings2, RefreshCw, ChevronRight, CheckCircle2, X, HardDrive, PanelLeftClose, PanelLeftOpen, Database } from 'lucide-react'
+import { BookOpenText, CircleAlert, FileText, Files, GitBranch, Images, MessagesSquare,
+  Moon, Sun, Menu, LayoutDashboard, FolderGit2, Cloud, LogOut,
+  ArrowLeftRight, PanelsTopLeft, Settings2, RefreshCw, CheckCircle2, X, HardDrive,
+  PanelLeftClose, PanelLeftOpen, Database } from './icons'
 import { CloudGate, CloudNotice, LanLink, useCloud, useLan, useSourceSwitch } from './Cloud'
 import { ConfirmProvider, useConfirm } from './Confirm'
 import { api, dateInZone, names, writing, type Library, type Entry, type Page, type Kind } from './api'
 import { Overview } from './Overview'
 import { MediaPanel, SettingsPanel } from './Resources'
 import { Collection } from './Collection'
+import { Manuscripts } from './Manuscripts'
 import { Editor } from './Editor'
 import { SyncPanel } from './Sync'
 import '@fontsource-variable/inter'
@@ -33,13 +36,17 @@ function App() {
   const [dataKind,setDataKind] = useState('friends')
   const [library,setLibrary] = useState<Library>()
   const [editing,setEditing] = useState<Entry>()
+  const [editSession,setEditSession] = useState(0)
+  const [toolbar,setToolbar] = useState<HTMLDivElement|null>(null)
   const [fromOverview,setFromOverview] = useState(false)
   const [error,setError] = useState('')
   const [toast,setToast] = useState('')
   const [loading,setLoading] = useState(true)
   const [dirty,setDirty] = useState(false)
   const [mobile,setMobile] = useState(false)
-  const [collapsed,setCollapsed] = useState(false)
+  const [collapsed,setCollapsed] = useState(localStorage.getItem('studio-compact')!=='false')
+  const nav = useRef<HTMLElement>(null)
+  const toggleButton = useRef<HTMLButtonElement>(null)
   const [dark,setDark] = useState(localStorage.getItem('studio-theme')==='dark')
   const timeout = useRef(0)
   const reading = useRef<AbortController | null>(null)
@@ -72,9 +79,20 @@ function App() {
   },[reload])
   useEffect(()=>{
     if(!mobile) return
-    const close=(e:KeyboardEvent)=>{if(e.key==='Escape') setMobile(false)}
-    window.addEventListener('keydown',close)
-    return ()=>window.removeEventListener('keydown',close)
+    const viewport=window.matchMedia('(max-width: 840px)')
+    const close=()=>setMobile(false)
+    const escape=(e:KeyboardEvent)=>{
+      if(e.key==='Escape' && !document.querySelector('dialog[open]')) close()
+    }
+    const trigger=toggleButton.current
+    nav.current?.querySelector<HTMLElement>('.brand button')?.focus({preventScroll:true})
+    viewport.addEventListener('change',close)
+    window.addEventListener('keydown',escape)
+    return ()=>{
+      viewport.removeEventListener('change',close)
+      window.removeEventListener('keydown',escape)
+      trigger?.focus({preventScroll:true})
+    }
   },[mobile])
   useEffect(()=>{
     const guard = (e:BeforeUnloadEvent)=>{ if (dirty || writing()) {e.preventDefault(); e.returnValue = true} }
@@ -102,7 +120,11 @@ function App() {
     if(kind!=='posts' && kind!=='moments' && kind!=='series' && kind!=='spec') return
     reading.current?.abort()
     setLoading(false)
-    setFromOverview(page==='overview')
+    if (!editing) setFromOverview(page==='overview')
+    // Reset per-file undo, draft and selection state on a switch, but keep them on save.
+    setEditSession(n=>n+1)
+    setDirty(false)
+    setMobile(false)
     setPage(kind)
     setEditing(entry)
     window.scrollTo(0,0)
@@ -115,20 +137,27 @@ function App() {
     openEntry({path:`content/${kind}/`,meta,body:'',revision:null})
   }
   const count = (key:string) => library?.entries.filter(item=>item.path.startsWith(`content/${key}/`)).length
-  const toggle = () => window.matchMedia('(max-width: 840px)').matches?setMobile(!mobile):setCollapsed(!collapsed)
+  function toggle() {
+    if (window.matchMedia('(max-width: 840px)').matches) return setMobile(!mobile)
+    localStorage.setItem('studio-compact', String(!collapsed))
+    setCollapsed(!collapsed)
+  }
   return <div className={`shell${collapsed?' compact':''}${mobile?' drawer':''}`}>
     <button aria-label="关闭导航" className="scrim" tabIndex={-1} onClick={()=>setMobile(false)}/>
-    <aside className="sidebar" id="studio-nav">
-      <div className="brand"><img src="/mark.svg" alt=""/><span>Shirone <b>Studio</b></span></div>
+    <aside className="sidebar" id="studio-nav" ref={nav}>
+      <div className="brand"><img src="/mark.svg" alt=""/><span>Shirone <b>Studio</b></span>
+        <button className="icon-button mobile-icon" aria-label="收起菜单" onClick={()=>setMobile(false)}><X size={18}/></button>
+      </div>
       <nav aria-label="工作台导航">
         {menu.filter(item=>item.page!=='sync' || canSync).map(({page:key,icon:Icon})=><div key={key}>
           {key==='posts' && <div className="group-label">内容管理</div>}
           {key==='settings' && <div className="group-label">站点</div>}
-          <button title={names[key]} className={'nav-item '+(page===key?'picked':'')} aria-current={page===key?'page':undefined}
+          <button title={names[key]} aria-label={key==='moments'?'动态（说说）':names[key]} className={'nav-item '+(page===key?'picked':'')} aria-current={page===key?'page':undefined}
             onClick={()=>navigate(key)}>
-            <Icon size={18}/><span>{key==='moments'?'动态（说说）':names[key]}</span>
+            <Icon size={20} trigger="parent"/><span>{names[key]}</span>
             {['posts','moments','series','spec'].includes(key) && library && <small>{count(key)}</small>}
           </button>
+          {page===key && editing && library && <Manuscripts entries={library.entries} current={editing} open={openEntry}/>}
         </div>)}
       </nav>
       <section className="studio-account">
@@ -136,24 +165,23 @@ function App() {
           <small title={cloud.workspace.branch}><GitBranch size={12}/><span>{cloud.workspace.branch}</span></small></div></div>
         : <div className="workspace"><HardDrive size={19}/><div><strong title={library?.repo}>{library?.repo||'内容仓库'}</strong>
           <small><GitBranch size={12}/><span>{library?.branch||'本地目录'}</span></small></div></div>}
-        {switchSource && <button className="nav-item" title="切换模式" disabled={cloud?.leaving} onClick={async()=>{if(await canLeave('切换模式')) switchSource()}}><ArrowLeftRight size={17}/><span>切换模式</span></button>}
+        {switchSource && <button className="nav-item" title="切换模式" aria-label="切换模式" disabled={cloud?.leaving} onClick={async()=>{if(await canLeave('切换模式')) switchSource()}}><ArrowLeftRight size={17}/><span>切换模式</span></button>}
         {cloud && <>
-          <button className="nav-item" title="切换仓库" disabled={cloud.leaving} onClick={async()=>{if(await canLeave('切换仓库')) cloud.choose()}}><FolderGit2 size={17}/><span>切换仓库</span></button>
-          <button className="nav-item" title="退出登录" disabled={cloud.leaving} onClick={async()=>{if(await canLeave('退出登录')) cloud.logout()}}><LogOut size={17}/><span>退出登录</span></button>
+          <button className="nav-item" title="切换仓库" aria-label="切换仓库" disabled={cloud.leaving} onClick={async()=>{if(await canLeave('切换仓库')) cloud.choose()}}><FolderGit2 size={17}/><span>切换仓库</span></button>
+          <button className="nav-item" title="退出登录" aria-label="退出登录" disabled={cloud.leaving} onClick={async()=>{if(await canLeave('退出登录')) cloud.logout()}}><LogOut size={17}/><span>退出登录</span></button>
         </>}
       </section>
     </aside>
-    <div className="main">
-      <header className="bar">
-        <button className="icon-button" aria-label="切换侧栏" aria-controls="studio-nav" onClick={toggle}>
+    <div className="main" inert={mobile}>
+      <header className={editing?'bar editing':'bar'}>
+        <button className="icon-button" ref={toggleButton} title="切换侧栏" aria-label="切换侧栏" aria-controls="studio-nav" onClick={toggle}>
           <Menu className="mobile-icon" size={19}/>{collapsed?<PanelLeftOpen className="desktop-icon" size={18}/>:<PanelLeftClose className="desktop-icon" size={18}/>}
         </button>
-        <span className="crumb">{page==='overview'?'工作台':page==='settings'||page==='sync'?'站点':'内容管理'}</span><ChevronRight className="crumb" size={14}/>
+        <div className="toolbar-slot" ref={setToolbar} hidden={!editing}/>
+        {!editing && <><span className="crumb">{page==='overview'?'Shirone Studio':page==='settings'||page==='sync'?'站点':'内容管理'}</span>
         <button className="current" onClick={()=>navigate(page)}>{names[page]}</button>
-        {editing && <><ChevronRight size={14}/><span>{cloud && !cloud.workspace.writable?'查看':editing.revision?'编辑':'新建'}</span></>}
-        <div className="spacer"/>
-        <span className={`connection${cloud?' cloud-online':''}`} title={cloud?.login}><i className={error||cloud?.expired?'offline':''}/>{error?'读取失败':cloud?.expired?'连接失效':cloud?'@'+cloud.login:lan==='admin'?'局域网管理':lan==='phone'?'手机访问':'本地模式'}</span>
-        <LanLink/>
+        <div className="spacer"/></>}
+        {!editing && <LanLink/>}
         {!editing && !['settings','media','sync','data'].includes(page) && <button className="icon-button" disabled={loading} title={cloud?'重新读取仓库内容':'重新读取本地内容'} onClick={()=>reload(true)}><RefreshCw className={loading?'spin':''} size={17}/></button>}
         <button className="icon-button" title={dark?'切换到浅色':'切换到深色'} onClick={()=>setDark(!dark)}>{dark?<Sun size={19}/>:<Moon size={18}/>}</button>
       </header>
@@ -173,7 +201,7 @@ function App() {
             <div hidden={!!editing} className="studio-list">
               <Collection library={library} kind={page} open={openEntry} create={createEntry}/>
             </div>
-            {editing && <Editor entry={editing} library={library} kind={page} fromOverview={fromOverview}
+            {editing && toolbar && <Editor key={editSession} toolbar={toolbar} entry={editing} library={library} kind={page} fromOverview={fromOverview}
               close={()=>navigate(fromOverview?'overview':page)}
               onDirty={setDirty} notify={notify} onSaved={(item)=>{
                 setEditing(item)

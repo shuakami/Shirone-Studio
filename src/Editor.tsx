@@ -1,21 +1,24 @@
+import { createPortal } from 'react-dom'
 import { useCloud } from './Cloud'
 import { useConfirm } from './Confirm'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Archive, ArrowLeft, Bold, Code2, FilePenLine, FileText, Heading2, ImagePlus, Italic, Link2,
-  List, Save, X, Quote, Settings2, CircleAlert, Sparkles, Blocks, Undo2, Redo2, LibraryBig, CircleDot } from 'lucide-react'
+import { CaretDownIcon, CornersOutIcon, CornersInIcon, TextAaIcon, Archive, ArrowLeft, Ellipsis,
+  Bold, Code2, FilePenLine, FileText, Heading2, ImagePlus, Italic,
+  Link2, List, X, Quote, Settings2, CircleAlert, Sparkles,
+  Blocks, Undo2, Redo2, LibraryBig, CircleDot } from './icons'
 import type {EditorState} from '@codemirror/state'
 import { type Entry, type Kind, type Library, names, post, titleOf } from './api'
 import { MediaPanel } from './Resources'
 import { CategoryField } from './CategoryField'
 import { AttributeSelect } from './AttributeSelect'
-import type {LiveActions} from './LiveEditor'
+import type {LiveActions,Section} from './LiveEditor'
 import './editor.css'
 
 const ReadOnlyArticle = lazy(() => import('./Preview').then(module => ({default:module.ReadOnlyArticle})))
 const LiveEditor = lazy(()=>import('./LiveEditor'))
 
 type Props = {
-  entry:Entry; library:Library; kind:Kind; fromOverview:boolean; close:()=>void; onDirty:(dirty:boolean)=>void
+  toolbar:HTMLDivElement; entry:Entry; library:Library; kind:Kind; fromOverview:boolean; close:()=>void; onDirty:(dirty:boolean)=>void
   notify:(message:string)=>void; onSaved:(entry:Entry)=>void; onArchived:()=>void
 }
 const modes = [['live','即时',Sparkles],['source','源码',FilePenLine]] as const
@@ -35,7 +38,7 @@ const tools = [
   ['二级标题',Heading2,'## ','','标题'],['加粗',Bold,'**','**','粗体'],['斜体',Italic,'*','*','斜体'],
   ['引用',Quote,'> ','','引用'],['列表',List,'- ','','列表项'],['代码块',Code2,'```\n','\n```','代码'],['链接',Link2,'[','](https://)','链接文字']
 ] as const
-export function Editor({entry,library,kind,fromOverview,close,onDirty,notify,onSaved,onArchived}:Props){
+export function Editor({toolbar,entry,library,kind,fromOverview,close,onDirty,notify,onSaved,onArchived}:Props){
   const cloud = useCloud()
   const confirm = useConfirm()
   const readOnly = !!cloud && (!cloud.workspace.writable || !!cloud.expired || cloud.leaving)
@@ -46,7 +49,14 @@ export function Editor({entry,library,kind,fromOverview,close,onDirty,notify,onS
   const [filename,setFilename]=useState('')
   const [tags,setTags]=useState(Array.isArray(meta.tags)?meta.tags.join('，'):'')
   const [mode,setMode]=useState<Mode>(readOnly?'source':'live')
-  const [showMeta,setShowMeta]=useState(true)
+  const [sections,setSections]=useState<Section[]>([])
+  const [focusMode,setFocusMode]=useState(false)
+  const [serif,setSerif]=useState(localStorage.getItem('studio-serif')==='true')
+  const [size,setSize]=useState(()=>Math.max(14,Math.min(24,Number(localStorage.getItem('studio-text-size')) || 17)))
+  const [moreTools,setMoreTools]=useState(false)
+  const [showMeta,setShowMeta]=useState(false)
+  const metaButton=useRef<HTMLButtonElement>(null)
+  const metaPanel=useRef<HTMLDivElement>(null)
   const [busy,setBusy] = useState(false)
   const [error,setError]=useState('')
   const [picker,setPicker]=useState<'body'|'cover'|'moment'>()
@@ -56,6 +66,28 @@ export function Editor({entry,library,kind,fromOverview,close,onDirty,notify,onS
   const cursor=useRef({start:0,end:0})
   const savedState=useRef<EditorState|null>(null)
   const form=useRef<HTMLFormElement>(null)
+  function closeMeta() {
+    setShowMeta(false)
+    metaButton.current?.focus({preventScroll:true})
+  }
+  useEffect(()=>{
+    if (!showMeta) return
+    const panel=metaPanel.current
+    panel?.focus({preventScroll:true})
+    function dismiss(e:PointerEvent) {
+      if (!(e.target instanceof Element) || e.target.closest('dialog,.meta-toggle,.attributes,.edit-head')) return
+      setShowMeta(false)
+    }
+    function escape(e:KeyboardEvent) {
+      if (e.key==='Escape' && !e.isComposing && !document.querySelector('dialog[open],:popover-open')) closeMeta()
+    }
+    document.addEventListener('pointerdown',dismiss)
+    document.addEventListener('keydown',escape)
+    return ()=>{
+      document.removeEventListener('pointerdown',dismiss)
+      document.removeEventListener('keydown',escape)
+    }
+  },[showMeta])
   const read=(key:string)=>String(meta[key]??'')
   const series=library.entries.filter(e=>!e.error && /^content\/series\/[^/]+\.md$/.test(e.path))
     .map(e=>({slug:e.path.slice('content/series/'.length,-3),title:titleOf(e)}))
@@ -66,10 +98,12 @@ export function Editor({entry,library,kind,fromOverview,close,onDirty,notify,onS
   const slug=filename.trim().replace(/\.mdx?$/,'') || (kind==='moments'?read('published'):read('title')).toLowerCase()
     .replace(/[^a-z0-9\u3400-\u9fff_-]+/gi,'-').replace(/^-+|-+$/g,'').slice(0,75)
   const path=fresh?`content/${kind}/${slug}.md`:entry.path
+  const caption=read('title') || (fresh?'新建'+names[kind]:titleOf(entry))
   const dirty=body!==originalText || (fresh&&!!filename) || JSON.stringify(meta)!==JSON.stringify(entry.meta)
   useEffect(()=>onDirty(dirty),[dirty,onDirty])
   useEffect(()=>{
     const saveKey=(e:KeyboardEvent)=>{
+      if (e.key==='Escape' && !e.isComposing && !document.querySelector('dialog[open],:popover-open')) setFocusMode(false)
       if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){
         e.preventDefault()
         if(!dialog.current?.open) form.current?.requestSubmit()
@@ -101,7 +135,7 @@ export function Editor({entry,library,kind,fromOverview,close,onDirty,notify,onS
   async function save(){
     if(busy || readOnly) return
     setError('')
-    if(fresh && !slug){setShowMeta(true);setError('请先填写文件名。');return}
+    if(fresh && !slug){setFocusMode(false);setShowMeta(true);setError('请先填写文件名。');return}
     setBusy(true)
     try {
       const patch=Object.fromEntries(Object.entries(meta).filter(([key,val])=>fresh||val!==entry.meta[key]))
@@ -109,7 +143,7 @@ export function Editor({entry,library,kind,fromOverview,close,onDirty,notify,onS
       const saved=await post<Entry>('/api/save',{path,meta:patch,body:text,revision:entry.revision})
       setMeta(saved.meta);setBody(saved.body.replaceAll('\r\n','\n'));onSaved(saved);onDirty(false)
       notify(cloud?'已提交到 '+cloud.workspace.branch:saved.meta.draft?'草稿已保存到本地':'已保存到本地内容库')
-    } catch(e){ setError((e as Error).message);setShowMeta(true) }
+    } catch(e){ setError((e as Error).message);setShowMeta(false) }
     finally{setBusy(false)}
   }
   async function archive(){
@@ -140,23 +174,53 @@ export function Editor({entry,library,kind,fromOverview,close,onDirty,notify,onS
   }
   const input=(key:string,label:string,placeholder='')=>
     <label>{label}<input value={read(key)} placeholder={placeholder} onChange={e=>update(key,e.target.value)}/></label>
-  const toggle=(key:string,label:string,defaultValue=false)=>
-    <label className="check"><input type="checkbox" checked={Boolean(meta[key]??defaultValue)} onChange={e=>update(key,e.target.checked)}/>{label}</label>
-  return <form className="editor" ref={form} onSubmit={e=>{e.preventDefault();void save()}}>
-    <div className="edit-head">
+  const toggle=(key:string,label:string,defaultValue=false)=>{
+    const checked=Boolean(meta[key]??defaultValue)
+    return <button type="button" className="property-switch" role="switch" aria-checked={checked} onClick={()=>update(key,!checked)}>
+      {label}<span className="switch-track" aria-hidden="true"><span/></span>
+    </button>
+  }
+  return <form id="editor-form" className={'editor'+(focusMode?' focused':'')+(serif?' serif':'')} ref={form}
+    style={{'--text-size':size+'px'} as React.CSSProperties} onSubmit={e=>{e.preventDefault();void save()}}>
+    {createPortal(<div className="edit-head">
       <button type="button" className="icon-button" aria-label={fromOverview?'返回概览':'返回列表'} onClick={close} disabled={busy}><ArrowLeft size={20}/></button>
-      <h1>{readOnly?'查看':fresh?'新建':'编辑'}{names[kind]}</h1>
+      <h1>{mode==='live' && !readOnly ? <button type="button" className="section-trigger" aria-label="文章大纲"
+        title="文章大纲" popoverTarget="sections" onClick={()=>setSections(live.current?.outline() ?? [])}>
+        <span>{caption}</span><CaretDownIcon size={13}/>
+      </button> : caption}</h1>
+      <nav className="section-menu" aria-label="文章大纲" popover="auto" id="sections">
+        <button type="button" popoverTarget="sections" popoverTargetAction="hide"
+          onClick={()=>form.current?.querySelector('.preview-wrap')?.scrollTo(0,0)}>{caption}</button>
+        {sections.map(({line,level,title})=><button key={line} type="button" style={{paddingLeft:12+12*(level-1)}}
+          popoverTarget="sections" popoverTargetAction="hide" onClick={()=>live.current?.jump(line)}>{title}</button>)}
+        {!sections.length && <p>输入 ## 和空格，添加小节标题</p>}
+      </nav>
       <span className="save-label">{dirty?'未保存':readOnly?'只读':fresh?'':cloud?'已与 GitHub 同步':'已保存到本地'}</span>
       <div className="spacer"/>
-      <button type="button" className="btn meta-toggle" title="切换属性" aria-pressed={showMeta} onClick={()=>setShowMeta(!showMeta)}><Settings2 size={16}/><span>属性</span></button>
-      {!readOnly && <button className="btn primary" type="submit" title={cloud?'保存并提交到 '+cloud.workspace.branch+' (Ctrl+S)':'保存到本地 (Ctrl+S)'} disabled={busy}><Save size={16}/>{busy?'保存中…':cloud?'保存并提交':'保存'}</button>}
-    </div>
+      <button type="button" className="icon-button type-toggle" title="排版" aria-label="排版" popoverTarget="typography"><TextAaIcon size={20}/></button>
+      <div popover="auto" id="typography" className="type-menu">
+        <div>字号<button type="button" aria-label="缩小字号" disabled={size<=14} onClick={()=>{
+          setSize(size-1);localStorage.setItem('studio-text-size',String(size-1))
+        }}>−</button><output>{size}</output><button type="button" aria-label="放大字号" disabled={size>=24} onClick={()=>{
+          setSize(size+1);localStorage.setItem('studio-text-size',String(size+1))
+        }}>＋</button></div>
+        <div>正文{[false,true].map(value=><button key={String(value)} type="button" aria-pressed={serif===value}
+          onClick={()=>{setSerif(value);localStorage.setItem('studio-serif',String(value))}}>{value?'宋体':'黑体'}</button>)}</div>
+      </div>
+      <button type="button" className="icon-button focus-toggle" title={focusMode?'退出专注':'专注写作'}
+        aria-pressed={focusMode} onMouseDown={e=>e.preventDefault()} onClick={()=>{setShowMeta(false);setFocusMode(!focusMode)}}>
+        {focusMode?<CornersInIcon size={18}/>:<CornersOutIcon size={18}/>}
+      </button>
+      <button type="button" className="btn meta-toggle" title="切换属性" aria-label="切换属性" ref={metaButton}
+        aria-controls="entry-meta" aria-expanded={showMeta} onClick={()=>{setFocusMode(false);setShowMeta(!showMeta)}}><Settings2 size={16}/><span>属性</span></button>
+      {!readOnly && <button className="btn primary" form="editor-form" type="submit" title={cloud?'保存并提交到 '+cloud.workspace.branch+' (Ctrl+S)':'保存到本地 (Ctrl+S)'} disabled={busy}>{busy?'保存中…':cloud?'保存并提交':'保存'}</button>}
+    </div>,toolbar)}
     {error&&<div className="error" role="alert"><CircleAlert size={17}/>{error}</div>}
-    <fieldset disabled={busy} className={'edit-grid'+(showMeta?' has-meta':'')}>
+    <fieldset disabled={busy} className="edit-grid">
       <section className="sheet">
         {kind!=='moments' && mode==='source' && <input readOnly={readOnly} aria-label="标题" className="entry-title" placeholder={`输入${names[kind]}标题`} value={read('title')} onChange={e=>update('title',e.target.value)}/>}
         <div className="editor-tools">
-          <div className="formats" hidden={readOnly}>
+          <div className={moreTools?'formats expanded':'formats'} hidden={readOnly}>
             {tools.map(([label,Icon,before,after,text])=><button key={label} className="icon-button" type="button" title={label} onMouseDown={e=>e.preventDefault()} onClick={()=>insert(before,after,text)}><Icon size={16}/></button>)}
             <button className="icon-button" type="button" title="插入图片" onClick={()=>selectImage('body')}><ImagePlus size={16}/></button>
             <div className="snippet-tool" title="插入组件">
@@ -175,6 +239,8 @@ export function Editor({entry,library,kind,fromOverview,close,onDirty,notify,onS
                 {snippets.map(([label])=><option key={label}>{label}</option>)}
               </select>
             </div>
+            <button className="icon-button format-more" type="button" aria-label="更多格式" aria-expanded={moreTools}
+              onMouseDown={e=>e.preventDefault()} onClick={()=>setMoreTools(!moreTools)}><Ellipsis size={18}/></button>
           </div>
           <div className="modes">{modes.map(([i,label,Icon])=>
             <button type="button" key={label} title={label} aria-label={label} aria-pressed={mode===i} onClick={()=>changeMode(i)}><Icon size={15}/><span>{label}</span></button>)}</div>
@@ -195,13 +261,16 @@ export function Editor({entry,library,kind,fromOverview,close,onDirty,notify,onS
             <button type="button" className="icon-button" title="撤销" onClick={()=>live.current?.history('undo')}><Undo2 size={16}/></button>
             <button type="button" className="icon-button" title="重做" onClick={()=>live.current?.history('redo')}><Redo2 size={16}/></button>
           </div>}
-          <span title={path}>{path}</span>
+          <span className="entry-path" title={path}>{path}</span>
           {mode==='live' && !readOnly ? <span className="enter-help">Enter 分段 · Shift+Enter 换行</span>
             : <span>{body.replace(/\s/g,'').length} 字符</span>}
         </div>
       </section>
-      {showMeta && <fieldset disabled={readOnly} className="attributes cloud-attributes">
-        <h2>{names[kind]}属性</h2>
+      {showMeta && <div className="attributes" id="entry-meta" role="region" aria-label="文稿属性" tabIndex={-1} ref={metaPanel}>
+        <header><h2>{names[kind]}属性</h2>
+          <button className="icon-button" aria-label="关闭属性" type="button" onClick={closeMeta}><X size={18}/></button>
+        </header>
+        <fieldset disabled={readOnly} className="property-fields">
         {fresh&&<label>文件名<input value={filename} onChange={e=>setFilename(e.target.value)} placeholder={slug|| (kind==='series'?'例如 my-series':'例如 diary/my-post')}/><small>{kind==='series'?'系列文件名用于关联文章，不支持子目录。':'支持子目录，自动补全 .md'}</small></label>}
         {(kind==='moments'||kind==='posts')&&<>
           <div className="checks">{toggle('draft','草稿')}{toggle('pinned','置顶')}{kind==='posts'&&toggle('comment','评论',true)}</div>
@@ -258,7 +327,8 @@ export function Editor({entry,library,kind,fromOverview,close,onDirty,notify,onS
           <CategoryField label="默认分类" options={cat} value={read('defaultCategory')} onChange={v=>update('defaultCategory',v)}/>
         </>}
         {!readOnly && !fresh && kind!=='spec' && <button type="button" className="archive" onClick={archive}><Archive size={15}/>{cloud?'删除并提交':'移至回收目录'}</button>}
-      </fieldset>}
+        </fieldset>
+      </div>}
     </fieldset>
     <dialog ref={dialog} className="picker" onClick={e=>{if(e.target===dialog.current) dialog.current.close()}}>
       <div><button className="icon-button picker-x" type="button" aria-label="关闭媒体库" onClick={()=>dialog.current?.close()}><X size={19}/></button>

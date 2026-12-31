@@ -1,6 +1,8 @@
 import { CloudNotice, useCloud } from './Cloud';
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, ChevronRight, CircleUserRound, Copy, Globe, ImagePlus, Images, Info, Megaphone, MessagesSquare, Navigation, PanelsTopLeft, Plus, Save, Search, Trash2, Upload, X } from 'lucide-react';
+import { AlertCircle, CircleUserRound, Copy, Globe, ImagePlus, Images, Info,
+  Megaphone, MessagesSquare, Navigation, PanelsTopLeft, Plus, Save, Search,
+  Trash2, Upload, X } from './icons';
 import { api, imageUrl } from './api';
 import { PageSwitch, pageIcons, pageNames, usePageSwitch, type PageState } from './PageSwitch';
 import './resources.css';
@@ -112,7 +114,7 @@ export function MediaPanel({ notify, onPick }: { notify: Notify; onPick?: (url: 
     </div>}
     {error && <ErrorNotice text={error} />}
     {matches?.length === 0 && <div className="rs-state">
-      <Images size={30} strokeWidth={1.5} />{query ? '没有匹配的图片' : '还没有图片，上传后就能在文章中使用。'}
+      <Images size={30} />{query ? '没有匹配的图片' : '还没有图片，上传后就能在文章中使用。'}
       {query && <button type="button" className="btn" onClick={() => setSearch('')}>清空搜索</button>}
     </div>}
     <div className="rs-grid">
@@ -337,7 +339,7 @@ export function SettingsPanel({ notify, onDirty, openPage }: SettingsProps) {
                     title={`管理${label}内容`} onClick={() => openPage(kind)}>
                     <span className="rs-switch-icon"><Icon size={18} /></span>
                     <span>{label}<small>{kind === 'music' ? '侧栏组件' : `/${kind}/`}</small></span>
-                    <ChevronRight size={14} />
+
                   </button>
                   <PageSwitch page={item} control={switches} disabled={!!saving} />
                 </div>;

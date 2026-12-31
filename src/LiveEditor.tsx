@@ -4,13 +4,16 @@ import {defaultKeymap, history, historyKeymap, redo, undo} from '@codemirror/com
 import {Prec, type EditorState} from '@codemirror/state'
 import {markdown, markdownLanguage} from '@codemirror/lang-markdown'
 import type {Entry, Library} from './api'
-import {previewClick, previewKey} from './Preview'
+import {md, previewClick, previewKey} from './Preview'
 import {Article} from './preview/Article'
 import {changePath, joinParagraph, liveFocus, liveMarkdown, paragraphBreak} from './preview/live'
 import {useRichBlocks} from './preview/rich'
 import './live.css'
 
+export type Section = {level:number; title:string; line:number}
 export type LiveActions = {
+  outline:()=>Section[]
+  jump:(line:number)=>void
   insert:(before:string,after:string,example:string)=>void
   focus:()=>void
   history:(action:'undo'|'redo')=>void
@@ -52,6 +55,26 @@ export default forwardRef<LiveActions,Props>(function LiveEditor({entry,library,
   const initial=useRef({body:entry.body,path})
   useImperativeHandle(ref,()=>({
     focus() { editor.current?.focus() },
+    outline() {
+      const view=editor.current
+      if (!view) return []
+      // Parse on demand so code fences are ignored without doing extra work per keystroke.
+      const tokens=md.parse(view.state.doc.toString(),{path:initial.current.path})
+      const sections:Section[]=[]
+      tokens.forEach((token,index)=>{
+        if (token.level===0 && token.type==='heading_open' && token.map) {
+          sections.push({level:Number(token.tag.slice(1)),title:tokens[index+1].content,line:token.map[0]+1})
+        }
+      })
+      return sections
+    },
+    jump(line) {
+      const view=editor.current
+      if (!view) return
+      const pos=view.state.doc.line(Math.min(line,view.state.doc.lines)).to
+      view.dispatch({selection:{anchor:pos},effects:EditorView.scrollIntoView(pos,{y:'start',yMargin:28})})
+      view.focus()
+    },
     history(action) {
       const view=editor.current
       if (!view) return

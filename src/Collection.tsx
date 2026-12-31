@@ -1,6 +1,7 @@
 import { useCloud } from './Cloud'
 import { useEffect, useState, useRef } from 'react'
-import { ArrowDownWideNarrow, ChevronRight, FileSearch, Plus, Search, Pin, SlidersHorizontal, X, LockKeyhole } from 'lucide-react'
+import { ArrowDownWideNarrow, FileSearch, Plus, Search, Pin, SlidersHorizontal, X,
+  LockKeyhole } from './icons'
 import { names, postCategory, titleOf, type Kind, type Library, type Entry } from './api'
 
 export function Collection({library,kind,open,create}:{library:Library,kind:Kind,open:(entry:Entry)=>void,create:(kind:Kind)=>void}) {
@@ -68,7 +69,7 @@ export function Collection({library,kind,open,create}:{library:Library,kind:Kind
         <span>{kind==='moments'?'说说内容':`${name}标题`}</span>
         <span className="col-group">{kind==='moments'?'地点':kind==='spec'?'文件名':kind==='series'?'默认分类':'分类'}</span>
         {publishable?<button className="date-sort" onClick={()=>setReverse(!reverse)}>发布日期<ArrowDownWideNarrow size={13} style={{transform:reverse?'scaleY(-1)':''}}/></button>:<span>{kind==='series'?'关联文章（非草稿）':''}</span>}
-        <span>{kind!=='spec'?'状态':''}</span><span/>
+        <span>{kind!=='spec'?'状态':''}</span>
       </div>
       {sorted.map(e=>{
         const label = status(e)
@@ -76,14 +77,14 @@ export function Collection({library,kind,open,create}:{library:Library,kind:Kind
         const group=kind==='spec'?path:kind==='moments'?e.meta.location:kind==='posts'?postCategory(e,library)||'未分类':e.meta.defaultCategory
         return <button className="data-grid data-row" key={e.path} disabled={!!e.error} title={e.error||path} onClick={()=>open(e)}>
           <span className="item-name">
-            {!!e.meta.pinned && <Pin size={14} className="pinned" fill="currentColor"/>}
+            {!!e.meta.pinned && <Pin size={14} className="pinned" trigger="none"/>}
             {!!(e.meta.encrypted||e.meta.password)&&<LockKeyhole size={14}/>}
             <span>{e.error?`${path}：${e.error}`:titleOf(e)}</span>
           </span>
           <span className="col-group">{String(group||'—')}</span>
           <span className="date">{kind==='series'?`${members.get(path.replace(/\.md$/,''))??0} 篇`:String(e.meta.published||'').slice(0,10)}</span>
           {kind!=='spec'?<span className={'status'+(e.error?' invalid':e.meta.draft||label==='连载中'?' draft':'')}><i/>{label}</span>:<span/>}
-          <ChevronRight className="arrow" size={16}/>
+
         </button>
       })}
       {!sorted.length && <div className="empty"><FileSearch size={32}/>{all.length?'没有匹配的内容':`还没有${name}`}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, CircleAlert, Database, Eye, EyeOff,
-  Pencil, Plus, RefreshCw, RotateCcw, Save, Search, Star, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, CircleAlert, Database,
+  Eye, EyeOff, Pencil, Plus, RefreshCw, RotateCcw, Save,
+  Search, Star, Trash2 } from './icons'
 import { dataSchemas, validateItems, type Item } from '../server/data-schema.mjs'
 import { api, post } from './api'
 import { useCloud } from './Cloud'
@@ -219,7 +220,7 @@ export default function DataPanel({notify,onDirty,initialKind}:Props) {
       <div className="entity-bottom">
         <span>{dirty?<><CircleAlert size={14}/>更改尚未写入{cloud?'仓库':'本地文件'}</>:<><Check size={15}/>{readOnly?'只读模式':cloud?'保存后提交到当前分支':'保存后写入本地文件'}</>}</span>
         {pages>1 && <div className="entity-tools">
-          <button className="icon-button" title="上一页" disabled={!current} onClick={()=>setPage(current-1)}><ChevronLeft size={16}/></button>
+          <button className="icon-button" title="上一页" disabled={!current} onClick={()=>setPage(current-1)}><ChevronLeft size={16} style={{transform:'scaleX(-1)'}} trigger="none"/></button>
           {current+1} / {pages}
           <button className="icon-button" title="下一页" disabled={current===pages-1} onClick={()=>setPage(current+1)}><ChevronRight size={16}/></button>
         </div>}

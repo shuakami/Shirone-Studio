@@ -2,7 +2,7 @@
 .cloud-login {display:grid;min-height:100dvh;place-items:center;padding:24px 16px}
 .cloud-card {min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .cloud-login .cloud-card {width:min(100%,460px)}
-.cloud-cover {min-height:138px;background:var(--sky) url('/ridge.svg') no-repeat right bottom;background-size:104% auto;padding:0 24px}
+.cloud-cover {min-height:138px;background:var(--rail) url('./desk.svg') no-repeat right bottom;background-size:58% auto;padding:0 24px}
 .cloud-cover .brand {min-height:70px;padding:0}
 .cloud-login a.btn.primary:hover {background:#2448c8}
 .cloud-login-body {display:grid;gap:17px;grid-template-columns:minmax(0,1fr);padding:30px 34px}
@@ -42,14 +42,11 @@
 .cloud-branch .btn.primary {min-height:40px}
 .cloud-notice {gap:5px 9px;flex-wrap:wrap;font-size:13px;line-height:1.7;color:var(--blue);border:1px solid color-mix(in srgb,var(--blue) 10%,var(--line));background:var(--soft);padding:10px 14px;border-radius:10px;margin-bottom:19px;overflow-wrap:anywhere}
 .cloud-notice span:last-child {color:var(--muted)}
-.cloud-online {max-width:28vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cloud-online i {flex:none}
 .cloud-failure {position:fixed;z-index:40;top:12px;left:50%;transform:translateX(-50%);width:min(92%,460px);border:1px solid var(--line);border-radius:10px}
 .cloud-expired {position:sticky;top:8px;z-index:4;flex-wrap:wrap}
 .cloud-expired span {flex:1;min-width:130px}
-.cloud-attributes {margin:0}
 @media(min-width:1001px){
-  main:has(> .cloud-notice) .editor :is(.sheet,.attributes) {height:max(540px,calc(100dvh - 244px))}
+  main:has(> .cloud-notice) .editor .sheet {height:max(540px,calc(100dvh - 244px))}
 }
 @media(max-width:765px){
   .cloud-pick {padding:0 14px 26px}
@@ -64,7 +61,6 @@
   .cloud-branch {padding:16px;gap:11px}
   .cloud-intro {margin:12px 0 15px}
   .cloud-notice {font-size:12px;padding:9px 12px;margin-bottom:13px;gap:3px 7px}
-  .cloud-online {display:none}
 }
 @media(max-width:490px){
   .cloud-user {order:3;flex-basis:100%;line-height:1.3}
@@ -88,7 +84,7 @@
 .source-body {display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
 .source-body header {display:flex;align-items:center;justify-content:space-between;gap:12px}
 .source-body .brand {padding:0;min-height:42px}
-.source-body .icon-button {height:36px;width:36px;border:1px solid var(--line);background:var(--paper);border-radius:10px}
+.source-body .icon-button {height:36px;width:36px;border:0;background:var(--paper);border-radius:10px}
 .source-landscape {
   display:flex;
   flex-direction:column;
@@ -102,9 +98,10 @@
   isolation:isolate;
   overflow:hidden;
 }
-.source-landscape::before {content:'';position:absolute;inset:0;z-index:-1;background:url('/ridge.svg') no-repeat right bottom;background-size:min(88%,720px) auto}
-[data-theme=dark] .source-landscape::before {opacity:.7}
-.source-landscape h1 {font-size:clamp(24px,3.1vw,30px);font-weight:680;letter-spacing:.2px;line-height:1.35}
+.source-landscape::before {content:'';position:absolute;inset:0;z-index:-1;background:url('./desk.svg') no-repeat right 4% center;background-size:49% auto}
+[data-theme=dark] .cloud-cover {background-color:#b1bbd4;color:#20232e}
+[data-theme=dark] .cloud-cover b {color:#284799}
+.source-landscape h1 {font-family:var(--serif);font-size:clamp(24px,3.1vw,30px);font-weight:680;letter-spacing:.2px;line-height:1.35}
 .source-landscape p {color:color-mix(in srgb,var(--ink) 35%,var(--muted));font-size:14px}
 .source-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .source-option {
@@ -116,16 +113,15 @@
   gap:10px;
   padding:26px 28px;
   background:var(--paper);
-  border:1px solid var(--line);
+  border:0;
   border-radius:16px;
   color:var(--muted);
   line-height:1.8;
 }
-.source-option:hover,.source-option[aria-expanded=true] {border-color:color-mix(in srgb,var(--blue) 75%,var(--line));background:color-mix(in srgb,var(--paper) 82%,var(--soft))}
+.source-option:hover,.source-option[aria-expanded=true] {background:color-mix(in srgb,var(--paper) 82%,var(--soft))}
 .source-option strong {color:var(--ink);font-size:19px;font-weight:660;line-height:1.5;margin-top:6px}
 .source-icon {display:grid;place-items:center;width:46px;height:46px;border-radius:13px;color:var(--blue);background:var(--soft)}
 .source-enter {margin-top:auto;display:flex;align-items:center;gap:8px;color:var(--blue);font-size:14px;font-weight:590;padding-top:14px}
-.source-option[aria-expanded=true] .source-enter svg {transform:rotate(90deg)}
 .source-foot {text-align:center;font-size:13px;color:var(--muted);line-height:1.75}
 .source-setup {background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px 24px;overflow-wrap:anywhere;font-size:13px;color:var(--muted);line-height:1.85}
 .source-setup h2 {font-size:16px;color:var(--ink);margin-bottom:8px}
@@ -136,7 +132,7 @@
   .source-body,.source-options {gap:13px}
   .source-options {grid-template-columns:minmax(0,1fr)}
   .source-landscape {min-height:142px;justify-content:flex-start;padding:20px 22px;gap:3px}
-  .source-landscape::before {background-size:min(118%,475px) auto}
+  .source-landscape::before {background-position:right 8px bottom 5px;background-size:52% auto}
   .source-landscape p {font-size:13px}
   .source-option {display:grid;grid-template-columns:38px minmax(0,1fr);gap:6px 12px;padding:17px 19px;align-items:center;font-size:13px}
   .source-icon {width:38px;height:38px;border-radius:11px}
@@ -151,8 +147,6 @@
   @keyframes source-arrive {from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
   .source-body,.cloud-login .cloud-card,.cloud-pick,.source-setup {animation:source-arrive .22s ease-out}
   .source-option {transition:border-color .18s,background .18s}
-  .source-enter svg {transition:transform .18s}
-  .source-option:not([aria-expanded=true]):hover .source-enter svg {transform:translateX(3px)}
 }
 @media(prefers-reduced-motion:reduce) {
   .source-picker *,.cloud-login *,.cloud-pick * {animation:none!important;transition:none!important}

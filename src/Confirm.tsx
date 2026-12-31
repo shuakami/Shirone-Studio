@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { CircleAlert, FilePenLine, Trash2, X, type LucideIcon } from 'lucide-react'
+import { CircleAlert, FilePenLine, Trash2, X, type StudioIcon } from './icons'
 import './confirm.css'
 
 type Question = {
@@ -9,7 +9,7 @@ type Question = {
   accept:string
   cancel?:string
   tone:'primary'|'danger'|'warning'
-  icon?:LucideIcon
+  icon?:StudioIcon
 }
 type Confirm = (question:Question)=>Promise<boolean>
 const Context = createContext<Confirm|null>(null)
@@ -77,7 +77,7 @@ function ConfirmDialog({question,finish}:{question:Question;finish:(accepted:boo
     <div className="confirm-card">
       <div className="confirm-body">
         <header>
-          <span className="confirm-icon"><Icon size={22} strokeWidth={1.9} aria-hidden="true"/></span>
+          <span className="confirm-icon"><Icon size={22} aria-hidden="true"/></span>
           <h2 id="confirm-title">{title}</h2>
           <button type="button" className="icon-button" aria-label="关闭确认框" onClick={()=>finish(false)}><X size={18}/></button>
         </header>

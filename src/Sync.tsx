@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, CircleAlert, Cloud, FileDiff, Folder, GitBranch, GitCommitHorizontal, RefreshCw } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, CircleAlert, Cloud, FileDiff, Folder,
+  GitBranch, GitCommitHorizontal, RefreshCw } from './icons'
 import { api, post } from './api'
 import { useConfirm } from './Confirm'
 import './sync.css'
