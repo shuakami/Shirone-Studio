@@ -228,6 +228,30 @@ main{padding:28px 36px 44px;max-width:1500px;margin:0 auto}
   .bar{padding-inline:12px;gap:4px}
 }
 
+/* Quiet index layout. Content is separated by space and tone, never by table rules. */
+.collection { margin-top: 30px; background: transparent; overflow: visible; }
+.collection .tools { padding: 0 0 18px; }
+.collection .column-names { display: none; }
+.collection .data-row {
+  min-height: 74px; margin: 9px 0; padding: 17px 21px; border: 0;
+  border-radius: 16px; background: var(--paper);
+  transition: transform .22s var(--ease-out), background-color .18s ease;
+}
+.collection .data-row:hover { background: var(--soft); transform: translateY(-2px); }
+.collection .item-name { font-size: 15px; font-weight: 610; }
+.collection .col-group, .collection .date { color: var(--muted); }
+.collection .status { padding: 0; background: transparent; color: var(--muted); font-weight: 500; }
+.collection .status i { width: 5px; height: 5px; opacity: .55; }
+.collection .status.draft { background: transparent; color: var(--amber); }
+.collection .status.invalid { color: var(--red); }
+.collection .tabs { background: transparent; padding: 0; gap: 3px; }
+.collection .tabs button { padding-inline: 12px; }
+.collection .tabs button[aria-pressed=true] { box-shadow: none; background: var(--ink); color: var(--paper); }
+@media (max-width:695px) {
+  .collection .data-row { margin: 8px 0; padding: 14px 16px; border-radius: 14px; }
+  .collection .status { justify-self: end; }
+}
+
 .finder input:focus-visible,.category select:focus-visible{outline:2px solid var(--blue)}
 .bar .toolbar-slot{flex:1;min-width:0}
 .bar.editing{gap:8px}

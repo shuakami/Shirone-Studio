@@ -113,3 +113,22 @@ body:has(.entity-dialog[open]) {overflow:hidden}
   .entity-fields {grid-template-columns:minmax(0,1fr);gap:14px}
   .entity-sub {padding:10px 11px 13px}
 }
+
+/* Quiet data index. Space and tone separate records instead of table rules. */
+.entity-kinds { border:0; border-radius:0; background:transparent; padding:0 0 10px; gap:3px; overflow-x:auto; }
+.entity-kinds button { flex-direction:row; gap:8px; justify-content:flex-start; padding:10px 13px; border-radius:10px; white-space:nowrap; }
+.entity-kinds button svg { opacity:.6; }
+.entity-kinds button[aria-pressed=true] { background:var(--ink); color:var(--paper); }
+.entity-kinds button[aria-pressed=true] svg { opacity:1; }
+.entity-card { border:0; border-radius:0; background:transparent; overflow:visible; }
+.entity-header { padding:12px 0 18px; }
+.entity-row { border:0; border-radius:16px; background:var(--paper); margin:9px 0; padding:16px 20px; transition:transform .22s var(--ease-out),background-color .18s ease; }
+.entity-row:hover { background:var(--soft); transform:translateY(-2px); }
+.entity-portrait { border-radius:13px; background:var(--rail); color:var(--muted); }
+.entity-row:nth-child(3n) .entity-portrait,.entity-row:nth-child(3n+1) .entity-portrait { color:var(--muted); background:var(--rail); }
+.friend-portrait { position:relative; overflow:hidden; }
+.friend-portrait > svg { position:absolute; inset:0; margin:auto; }
+.friend-portrait img { width:25px; height:25px; object-fit:contain; border-radius:7px; }
+.entity-badges span { background:transparent; padding:0 7px; }
+.entity-bottom { border:0; padding:18px 0; }
+.entity-find { border-radius:11px; background:var(--rail); }

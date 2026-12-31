@@ -2,7 +2,7 @@ import { usePresence } from './motion'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, CircleAlert, Database,
   Eye, EyeOff, Pencil, NotebookPen, RefreshCw, RotateCcw, Save,
-  Search, Star, Trash2 } from './icons'
+  Search, Star, Trash2, Globe } from './icons'
 import { dataSchemas, validateItems, type Item } from '../server/data-schema.mjs'
 import { api, post } from './api'
 import { useCloud } from './Cloud'
@@ -21,6 +21,15 @@ type Props = {notify:(text:string)=>void; onDirty:(dirty:boolean)=>void; initial
 const pageSize = 20
 const asRows = (items:Item[])=>items.map((value,index)=>({index,value}))
 const label = (item:Item)=>String(item.title || item.name || item.source || item.id || item.key || '未命名')
+function friendIcon(item:Item) {
+  const direct = String(item.imgurl || '').trim()
+  if (direct) return direct
+  try {
+    const url = new URL(String(item.siteurl || '').trim())
+    if (/^https?:$/.test(url.protocol)) return `https://icons.duckduckgo.com/ip3/${url.hostname}.ico`
+  } catch { /* show the neutral globe while the address is incomplete */ }
+  return ''
+}
 function summary(item:Item) {
   const text = item.desc || item.summary || item.specs || item.description || item.blurb
   return String(item.siteurl || item.artist || item.date || text || item.source || item.key || item.category || '')
@@ -196,9 +205,12 @@ export default function DataPanel({notify,onDirty,initialKind}:Props) {
         const changed = index===null || JSON.stringify(value)!==JSON.stringify(doc.items[index])
         const title = label(value)
         const open = ()=>setEditing({position,initial:value})
-        return <div className="entity-row" key={position}>
+        return <div className={'entity-row'+(kind==='friends'?' friend-row':'')} key={position}>
           <button className="entity-identity" disabled={saving} onClick={open}>
-            <span className="entity-portrait">{Array.from(title.trim())[0]?.toUpperCase()}</span>
+            {kind==='friends' ? <span className="entity-portrait friend-portrait">
+              {friendIcon(value) ? <img src={friendIcon(value)} alt="" loading="lazy" onError={event=>{event.currentTarget.hidden=true}}/> : null}
+              <Globe size={18} aria-hidden="true"/>
+            </span> : <span className="entity-portrait">{Array.from(title.trim())[0]?.toUpperCase()}</span>}
             <span className="entity-name"><strong>{title}</strong><small>{summary(value)}</small></span>
           </button>
           <div className="entity-badges">
@@ -228,7 +240,7 @@ export default function DataPanel({notify,onDirty,initialKind}:Props) {
         </div>}
       </div>
     </section>}
-    {form.item && <DataForm key={form.session} dialog={form.ref} open={form.open} title={(readOnly?'查看':adding?'新增':'编辑')+schema.noun} fields={schema.fields} categories={grouped}
+    {form.item && <DataForm key={form.session} kind={kind} dialog={form.ref} open={form.open} title={(readOnly?'查看':adding?'新增':'编辑')+schema.noun} fields={schema.fields} categories={grouped}
       initial={form.item.initial} readOnly={readOnly} notify={notify} close={close} apply={apply} changed={setFormDirty}/>}
   </section>
 }

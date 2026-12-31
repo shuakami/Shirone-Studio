@@ -165,3 +165,20 @@
   .rs-caption { flex-wrap: wrap; padding: 10px; }
   .rs-caption > div { flex: 1 1 70px; }
 }
+
+/* Settings are an open workspace with soft fields, not a stack of bordered cards. */
+.rs-panel { gap: 28px; }
+.rs-settings-grid { gap: 42px; }
+.rs-card { border: 0; border-radius: 0; background: transparent; padding: 0; gap: 18px; }
+.rs-card h2 { margin-bottom: 2px; }
+.rs-card fieldset { gap: 18px 22px; }
+.rs-card :is(input, textarea) { background: var(--rail); border: 0; border-radius: 10px; }
+.rs-card select { background: var(--rail); border-radius: 10px; }
+.rs-branding { padding-top: 4px; border-top: 0; }
+.rs-favicon { border: 0; background: var(--rail); border-radius: 13px; padding: 14px; }
+.rs-image-preview { border: 0; background: var(--paper); }
+.rs-actions { border-top: 0; padding-top: 2px; }
+.rs-switch-list { gap: 8px; grid-auto-rows: auto; }
+.rs-switch-row, .rs-switch-row + .rs-switch-row { border: 0; border-radius: 14px; background: var(--paper); padding: 8px 10px; }
+.rs-switch-link { padding-block: 7px; }
+.rs-switch-note { background: var(--rail); }
