@@ -76,6 +76,7 @@ export function Editor({toolbar,entry,library,kind,fromOverview,close,onDirty,no
     panel?.focus({preventScroll:true})
     function dismiss(e:PointerEvent) {
       if (!(e.target instanceof Element) || e.target.closest('dialog,.meta-toggle,.attributes,.edit-head')) return
+      if (e.target.closest('.sheet') && matchMedia('(min-width:960px)').matches) return
       setShowMeta(false)
     }
     function escape(e:KeyboardEvent) {
@@ -185,7 +186,7 @@ export function Editor({toolbar,entry,library,kind,fromOverview,close,onDirty,no
     {createPortal(<div className="edit-head">
       <button type="button" className="icon-button" aria-label={fromOverview?'返回概览':'返回列表'} onClick={close} disabled={busy}><ArrowLeft size={20}/></button>
       <h1>{mode==='live' && !readOnly ? <button type="button" className="section-trigger" aria-label="文章大纲"
-        title="文章大纲" popoverTarget="sections" onClick={()=>setSections(live.current?.outline() ?? [])}>
+        title="文章大纲" popoverTarget="sections" onClick={()=>{setShowMeta(false);setSections(live.current?.outline() ?? [])}}>
         <span>{caption}</span><CaretDownIcon size={13}/>
       </button> : caption}</h1>
       <nav className="section-menu" aria-label="文章大纲" popover="auto" id="sections">
@@ -197,7 +198,7 @@ export function Editor({toolbar,entry,library,kind,fromOverview,close,onDirty,no
       </nav>
       <span className="save-label">{dirty?'未保存':readOnly?'只读':fresh?'':cloud?'已与 GitHub 同步':'已保存到本地'}</span>
       <div className="spacer"/>
-      <button type="button" className="icon-button type-toggle" title="排版" aria-label="排版" popoverTarget="typography"><TextAaIcon size={20}/></button>
+      <button type="button" className="icon-button type-toggle" title="排版" aria-label="排版" popoverTarget="typography" onClick={()=>setShowMeta(false)}><TextAaIcon size={20}/></button>
       <div popover="auto" id="typography" className="type-menu">
         <div>字号<button type="button" aria-label="缩小字号" disabled={size<=14} onClick={()=>{
           setSize(size-1);localStorage.setItem('studio-text-size',String(size-1))
@@ -223,25 +224,24 @@ export function Editor({toolbar,entry,library,kind,fromOverview,close,onDirty,no
           <div className={moreTools?'formats expanded':'formats'} hidden={readOnly}>
             {tools.map(([label,Icon,before,after,text])=><button key={label} className="icon-button" type="button" title={label} onMouseDown={e=>e.preventDefault()} onClick={()=>insert(before,after,text)}><Icon size={16}/></button>)}
             <button className="icon-button" type="button" title="插入图片" onClick={()=>selectImage('body')}><ImagePlus size={16}/></button>
-            <div className="snippet-tool" title="插入组件">
+            <button className="snippet-tool" type="button" title="插入组件" aria-label="插入组件"
+              popoverTarget="snippets" onMouseDown={e=>e.preventDefault()}>
               <Blocks size={16}/><span>组件</span>
-              <select aria-label="插入组件" value="" onChange={e=>{
-                const snippet=snippets.find(([name])=>name===e.target.value)
-                if (!snippet) return
+            </button>
+            <button className="icon-button format-more" type="button" aria-label="更多格式" aria-expanded={moreTools}
+              onMouseDown={e=>e.preventDefault()} onClick={()=>setMoreTools(!moreTools)}><Ellipsis size={18}/></button>
+          </div>
+          {!readOnly && <div className="snippet-menu" role="group" aria-label="组件列表" popover="auto" id="snippets">
+            {snippets.map(snippet=><button key={snippet[0]} type="button" popoverTarget="snippets"
+              popoverTargetAction="hide" onMouseDown={e=>e.preventDefault()} onClick={()=>{
                 const start=field.current?.selectionStart ?? cursor.current.start
                 const end=field.current?.selectionEnd ?? cursor.current.end
                 const before=body.slice(0,start), after=body.slice(end)
                 const prefix=!before || before.endsWith('\n\n')?'':before.endsWith('\n')?'\n':'\n\n'
                 const suffix=!after || after.startsWith('\n\n')?'':after.startsWith('\n')?'\n':'\n\n'
                 insert(prefix+snippet[1],snippet[2]+suffix,snippet[3])
-              }}>
-                <option value="" disabled>插入组件</option>
-                {snippets.map(([label])=><option key={label}>{label}</option>)}
-              </select>
-            </div>
-            <button className="icon-button format-more" type="button" aria-label="更多格式" aria-expanded={moreTools}
-              onMouseDown={e=>e.preventDefault()} onClick={()=>setMoreTools(!moreTools)}><Ellipsis size={18}/></button>
-          </div>
+              }}>{snippet[0]}</button>)}
+          </div>}
           <div className="modes">{modes.map(([i,label,Icon])=>
             <button type="button" key={label} title={label} aria-label={label} aria-pressed={mode===i} onClick={()=>changeMode(i)}><Icon size={15}/><span>{label}</span></button>)}</div>
         </div>

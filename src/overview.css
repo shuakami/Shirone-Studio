@@ -89,7 +89,7 @@
 .ov-empty { display: flex; flex-direction: column; min-height: 120px; align-items: center; justify-content: center; color: var(--muted); border-radius: 9px; gap: 10px; padding: 16px; font-size: 13px; }
 .ov-recent .ov-empty { min-height: 210px; }
 .ov-period { position: relative; display: flex; align-items: center; }
-.ov-period select { border-radius: 7px; padding: 6px 24px 6px 9px; appearance: none; cursor: pointer; background: var(--rail); border: 0; }
+.ov-period select { border-radius: 7px; padding: 6px 24px 6px 9px; appearance: none; appearance: base-select; cursor: pointer; background: var(--rail); border: 0; }
 .ov-period svg { position: absolute; right: 7px; pointer-events: none; color: var(--muted); }
 .ov-trend .ov-heading { padding-bottom: 8px; }
 .ov-total { gap: 7px; color: var(--muted); font-size: 13px; align-items: baseline; }

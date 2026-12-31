@@ -3,20 +3,22 @@
 .attribute-menu button:active,.attribute-trigger:active { background:var(--soft) }
 .attribute-trigger {
   display:flex; align-items:center; gap:9px; min-height:39px; min-width:0; padding:8px 10px;
-  border:1px solid var(--line); border-radius:9px; color:var(--ink); background:var(--paper);
-  text-align:left; font-size:13px; line-height:1.5; transition:border-color .15s,background .15s;
+  border:0; border-radius:9px; color:var(--ink); background:var(--paper);
+  text-align:left; font-size:13px; line-height:1.5; transition:background .15s;
 }
 .attribute-trigger span,.choice-row span { flex:1; min-width:0; overflow-wrap:anywhere; white-space:normal }
 .attribute-trigger svg { color:var(--muted); transition:transform .16s }
-.attribute-trigger[aria-expanded=true],.attribute-trigger:enabled:hover { border-color:var(--blue) }
+.attribute-trigger[aria-expanded=true],.attribute-trigger:enabled:hover { color:var(--blue) }
 .attribute-trigger[aria-expanded=true] svg { color:var(--blue) }
 .attribute-trigger[aria-expanded=true] svg:last-child { transform:rotate(180deg) }
 body:has(.attribute-menu[open]) { overflow:hidden }
 .attribute-menu {
   position:fixed; inset:auto; margin:0; padding:0; max-width:none;
-  color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:14px;
-  box-shadow:0 12px 40px #0c1b4026,0 2px 7px #0c1b400a; overflow:hidden;
+  color:var(--ink); background:var(--menu); border:0; border-radius:14px;
+  overflow:hidden;
 }
+body:has(.attribute-menu[open]) .attributes { opacity:0 }
+.attribute-menu:not(.as-sheet) .choice-panel { padding:5px 12px 12px }
 .attribute-menu::backdrop { background:transparent }
 .choice-panel { display:flex; flex-direction:column; max-height:inherit; padding:0 8px 8px; overflow:auto; overscroll-behavior:contain }
 .choice-panel header { display:flex; align-items:center; gap:8px; min-height:44px; padding:0 3px 0 9px }
@@ -26,9 +28,9 @@ body:has(.attribute-menu[open]) { overflow:hidden }
 .choice-panel .icon-button svg { color:var(--muted) }
 .choice-search {
   display:flex; align-items:center; gap:7px; margin:0 4px 8px; padding:0 4px 0 10px;
-  background:var(--bg); border:1px solid transparent; border-radius:9px; color:var(--muted); flex:none;
+  background:var(--paper); border:0; border-radius:9px; color:var(--muted); flex:none;
 }
-.choice-search:focus-within { background:var(--paper); border-color:var(--blue) }
+.choice-search:focus-within { outline:2px solid var(--blue) }
 .choice-search input { background:none; color:var(--ink); padding:8px 0; border:0; flex:1; width:100%; font-size:14px }
 .choice-list { overflow-y:auto; overscroll-behavior:contain; min-height:44px; scrollbar-width:thin; scrollbar-color:var(--line) transparent }
 .choice-row,.choice-create {
@@ -36,16 +38,16 @@ body:has(.attribute-menu[open]) { overflow:hidden }
   border-radius:9px; text-align:left; font-size:14px; line-height:1.5;
 }
 .choice-row small { display:block; font-size:12px; color:var(--muted); margin-top:2px; line-height:1.45; font-weight:400 }
-.choice-row[aria-selected=true] { background:var(--soft); color:var(--blue); font-weight:600 }
+.choice-row[aria-selected=true] { background:var(--menu-active); color:var(--blue); font-weight:600 }
 .choice-list p { text-align:center; color:var(--muted); font-size:13px; padding:16px 6px }
-.choice-panel footer { display:flex; gap:10px; padding:7px 0 0; border-top:1px solid var(--line); margin-top:6px }
+.choice-panel footer { display:flex; gap:10px; padding:7px 0 0; margin-top:6px }
 .choice-panel footer .btn { flex:1 }
 .choice-create { color:var(--blue); font-weight:550 }
 @media(hover:hover) {
   .choice-row[aria-selected=false]:hover,.choice-create:hover { background:var(--bg) }
 }
 .attribute-menu.as-sheet { border:0; border-radius:20px 20px 0 0 }
-.attribute-menu.as-sheet::backdrop { background:#0a143e5e; backdrop-filter:blur(2px) }
+.attribute-menu.as-sheet::backdrop { background:#121b3326 }
 .as-sheet .choice-panel { padding:5px 14px max(14px,env(safe-area-inset-bottom)) }
 .as-sheet .choice-panel header { min-height:52px }
 .as-sheet .choice-panel header strong { font-size:16px }
