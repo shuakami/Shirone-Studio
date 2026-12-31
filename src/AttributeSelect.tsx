@@ -1,6 +1,7 @@
-import {useId, useLayoutEffect, useRef, useState, type KeyboardEvent} from 'react'
+import { usePresence } from './motion'
+import {useId, useLayoutEffect, useRef, useState, type RefObject, type KeyboardEvent} from 'react'
 import {createPortal} from 'react-dom'
-import { Check, ChevronDown, Plus, Search, X, type StudioIcon } from './icons'
+import { Check, ChevronDown, Pencil, Search, X, type StudioIcon } from './icons'
 import './attribute-select.css'
 
 type Choice = {value:string; label:string; detail?:string}
@@ -13,6 +14,7 @@ export function AttributeSelect({label,icon:Icon,options,value,onChange,allowCre
   const id=useId()
   const trigger=useRef<HTMLButtonElement>(null)
   const [open,setOpen]=useState(false)
+  const menu=usePresence<HTMLDialogElement,boolean>(open || undefined)
   const current=options.find(item=>item.value===value)
   const missing={label:`未找到：${value}`,value}
   return <div className="attribute-select">
@@ -24,17 +26,16 @@ export function AttributeSelect({label,icon:Icon,options,value,onChange,allowCre
       }}>
       <Icon size={16}/><span id={id+'-value'}>{(current??missing).label}</span><ChevronDown size={16}/>
     </button>
-    {open && createPortal(<ChoiceMenu label={label} icon={Icon} anchor={trigger.current!}
+    {menu.item && createPortal(<ChoiceMenu dialog={menu.ref} open={open} key={menu.session} label={label} icon={Icon} anchor={trigger.current!}
       options={current?options:[...options,missing]} value={value} allowCreate={allowCreate}
       close={()=>setOpen(false)} onChange={next=>{setOpen(false);if(next!==value) onChange(next)}}/>,document.body)}
   </div>
 }
 
 // The dialog is in the browser's top layer, outside the scrolling attributes panel.
-function ChoiceMenu({label,icon:Icon,options,value,allowCreate,anchor,close,onChange}:Props & {
-  anchor:HTMLButtonElement; close:()=>void
+function ChoiceMenu({open,dialog,label,icon:Icon,options,value,allowCreate,anchor,close,onChange}:Props & {
+  dialog:RefObject<HTMLDialogElement|null>; open:boolean; anchor:HTMLButtonElement; close:()=>void
 }) {
-  const dialog=useRef<HTMLDialogElement>(null)
   const list=useRef<HTMLDivElement>(null)
   const input=useRef<HTMLInputElement>(null)
   const [query,setQuery]=useState('')
@@ -44,6 +45,7 @@ function ChoiceMenu({label,icon:Icon,options,value,allowCreate,anchor,close,onCh
   const visible=options.filter(item=>!needle || `${item.label} ${item.detail??''}`.toLowerCase().includes(needle))
   const startOnBackdrop=useRef(false)
   useLayoutEffect(()=>{
+    if (!open) return
     const modal=dialog.current!
     const viewport=window.visualViewport
     // Recompute after rotation or when a virtual keyboard reduces the visible area.
@@ -80,7 +82,7 @@ function ChoiceMenu({label,icon:Icon,options,value,allowCreate,anchor,close,onCh
       modal.close()
       anchor.focus({preventScroll:true})
     }
-  },[anchor])
+  },[anchor,open,dialog])
   useLayoutEffect(()=>{
     if(creating) input.current?.focus()
     else if(list.current) {
@@ -112,7 +114,7 @@ function ChoiceMenu({label,icon:Icon,options,value,allowCreate,anchor,close,onCh
     items[next]?.focus()
   }
   const title=creating?'新建分类':label
-  return <dialog ref={dialog} className="attribute-menu" aria-label={title}
+  return <dialog ref={dialog} inert={!open} aria-hidden={!open} className="attribute-menu" aria-label={title}
     onKeyDown={keys} onCancel={e=>{e.preventDefault();close()}}
     onPointerDown={e=>{startOnBackdrop.current=e.target===e.currentTarget}}
     onClick={e=>{if(startOnBackdrop.current && e.target===e.currentTarget) close()}}>
@@ -139,7 +141,7 @@ function ChoiceMenu({label,icon:Icon,options,value,allowCreate,anchor,close,onCh
           {!visible.length && <p role="status">没有匹配的选项</p>}
         </div>
         {allowCreate && <footer>
-          <button type="button" className="choice-create" onClick={()=>setCreating(true)}><Plus size={17}/>新建分类</button>
+          <button type="button" className="choice-create" onClick={()=>setCreating(true)}><Pencil size={16}/>新建分类</button>
         </footer>}
       </>}
     </div>

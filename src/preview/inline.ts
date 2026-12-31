@@ -41,7 +41,7 @@ export function registerInline(md: MarkdownIt) {
       if (!explanation) return false
       const token = state.push('pv_explanation', '', 0)
       token.info = explanation
-      token.content = '[+]'
+      token.content = '注'
       state.pos += note[0].length
       return true
     }

@@ -1,7 +1,7 @@
 import { CloudNotice, useCloud } from './Cloud';
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, CircleUserRound, Copy, Globe, ImagePlus, Images, Info,
-  Megaphone, MessagesSquare, Navigation, PanelsTopLeft, Plus, Save, Search,
+import { AlertCircle, CircleUserRound, Copy, Globe, Picture, Images, Info,
+  Megaphone, MessagesSquare, Navigation, PanelsTopLeft, Save, Search,
   Trash2, Upload, X } from './icons';
 import { api, imageUrl } from './api';
 import { PageSwitch, pageIcons, pageNames, usePageSwitch, type PageState } from './PageSwitch';
@@ -110,7 +110,7 @@ export function MediaPanel({ notify, onPick }: { notify: Notify; onPick?: (url: 
       <label className="rs-search"><Search size={16} />
         <input type="search" placeholder="搜索文件名或目录" aria-label="搜索文件名或目录" value={search} onChange={event => setSearch(event.target.value)} />
       </label>
-      <span>{query ? `找到 ${matches?.length} 张` : `共 ${data.length} 张`} · 单张不超过 10 MB</span>
+      <span>{query ? `找到 ${matches?.length} 张` : `共 ${data.length} 张`}，单张不超过 10 MB</span>
     </div>}
     {error && <ErrorNotice text={error} />}
     {matches?.length === 0 && <div className="rs-state">
@@ -127,7 +127,7 @@ export function MediaPanel({ notify, onPick }: { notify: Notify; onPick?: (url: 
             : <a className="rs-thumb" href={src} target="_blank" rel="noopener noreferrer" title="查看原图">{thumb}</a>}
           <div className="rs-caption">
             <div title={item.url}><strong>{name}</strong><small>{fileSize(item.size)}</small></div>
-            {onPick ? <button type="button" className="btn" onClick={() => onPick(item.url)} aria-label={`插入 ${name}`}><ImagePlus size={15} />插入</button>
+            {onPick ? <button type="button" className="btn" onClick={() => onPick(item.url)} aria-label={`插入 ${name}`}><Picture size={15} />插入</button>
               : <button type="button" className="btn" onClick={() => copy(item.url)} aria-label={`复制 ${name} 的路径`} title="复制图片路径"><Copy size={15} /></button>}
           </div>
         </div>;
@@ -237,7 +237,7 @@ export function SettingsPanel({ notify, onDirty, openPage }: SettingsProps) {
       <button type="button" className="btn" title={'选择'+label} aria-label={'选择'+label} onClick={()=>{
         setPick(()=>update);
         picker.current?.showModal();
-      }}><ImagePlus size={16}/></button>
+      }}><Picture size={16}/></button>
     </div>;
   }
 
@@ -251,8 +251,8 @@ export function SettingsPanel({ notify, onDirty, openPage }: SettingsProps) {
     }
     return <div className="rs-branding">
       <div className="rs-switch-head">
-        <h3>浏览器标签页图标 · Favicon</h3>
-        {!readOnly && <button type="button" className="btn" onClick={()=>change(item,{favicon:[...icons,{src:''}]})}><Plus size={15}/>添加图标</button>}
+        <h3>浏览器标签页图标（Favicon）</h3>
+        {!readOnly && <button type="button" className="btn" onClick={()=>change(item,{favicon:[...icons,{src:''}]})}>添加图标</button>}
       </div>
       {!icons.length && <small>当前使用主题默认图标。可添加通用图标，或分别设置浅色和深色版本。</small>}
       {icons.map((icon,index)=><div className="rs-favicon" key={index}>

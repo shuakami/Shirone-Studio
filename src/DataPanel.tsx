@@ -1,6 +1,7 @@
+import { usePresence } from './motion'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, CircleAlert, Database,
-  Eye, EyeOff, Pencil, Plus, RefreshCw, RotateCcw, Save,
+  Eye, EyeOff, Pencil, NotebookPen, RefreshCw, RotateCcw, Save,
   Search, Star, Trash2 } from './icons'
 import { dataSchemas, validateItems, type Item } from '../server/data-schema.mjs'
 import { api, post } from './api'
@@ -47,6 +48,7 @@ export default function DataPanel({notify,onDirty,initialKind}:Props) {
   const readOnly = switches.readOnly
   const [rows,setRows] = useState<Row[]>([])
   const [editing,setEditing] = useState<Editing>()
+  const form = usePresence<HTMLDialogElement,Editing>(editing)
   const [formDirty,setFormDirty] = useState(false)
   const [query,setQuery] = useState('')
   const [page,setPage] = useState(0)
@@ -180,16 +182,16 @@ export default function DataPanel({notify,onDirty,initialKind}:Props) {
     {doc && <section key={kind} className="entity-card">
       <div className="entity-header">
         <div><h2>{schema.title}<span>{rows.length}</span></h2>
-          <p>data/{kind}.ts {dirty && <b>· 未保存</b>}</p></div>
+          <p>data/{kind}.ts {dirty && <b>未保存</b>}</p></div>
         {doc.pageRevision && typeof doc.pageEnabled==='boolean' &&
           <PageSwitch page={{kind,enabled:doc.pageEnabled,revision:doc.pageRevision}} control={switches} disabled={saving} showStatus/>}
         <div className="entity-actions">
           <label className="rs-search"><Search size={16}/><input ref={search} aria-label={'搜索'+schema.title} type="search"
             value={query} placeholder={'搜索'+schema.title} onChange={e=>{setQuery(e.target.value);setPage(0)}}/></label>
-          {!readOnly && <button className="btn" disabled={saving} onClick={create}><Plus size={16}/>新增{schema.noun}</button>}
+          {!readOnly && <button className="btn" disabled={saving} onClick={create}><NotebookPen size={16}/>新增{schema.noun}</button>}
         </div>
       </div>
-      {term && <p className="entity-find">找到 {visible.length} 项{!readOnly && ' · 清空搜索后可调整顺序'}</p>}
+      {term && <p className="entity-find">找到 {visible.length} 项{!readOnly && '，清空搜索后可调整顺序'}</p>}
       {visible.slice(current*pageSize,(current+1)*pageSize).map(({value,position,index})=>{
         const changed = index===null || JSON.stringify(value)!==JSON.stringify(doc.items[index])
         const title = label(value)
@@ -226,7 +228,7 @@ export default function DataPanel({notify,onDirty,initialKind}:Props) {
         </div>}
       </div>
     </section>}
-    {editing && <DataForm title={(readOnly?'查看':adding?'新增':'编辑')+schema.noun} fields={schema.fields} categories={grouped}
-      initial={editing.initial} readOnly={readOnly} notify={notify} close={close} apply={apply} changed={setFormDirty}/>}
+    {form.item && <DataForm key={form.session} dialog={form.ref} open={form.open} title={(readOnly?'查看':adding?'新增':'编辑')+schema.noun} fields={schema.fields} categories={grouped}
+      initial={form.item.initial} readOnly={readOnly} notify={notify} close={close} apply={apply} changed={setFormDirty}/>}
   </section>
 }

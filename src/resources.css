@@ -57,7 +57,6 @@
   background: var(--paper);
   border-radius: 12px;
 }
-.rs-tile { transition: border-color .15s; }
 .rs-tile:hover, .rs-tile:focus-within { border-color: var(--blue); }
 .rs-thumb {
   display: block;

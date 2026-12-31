@@ -1,0 +1,205 @@
+/* Shared timing for the workspace and its top-layer dialogs. An exit is
+   shorter than an entrance. Only small mechanical parts travel past rest. */
+:root {
+  --arrive: cubic-bezier(.16,.84,.22,1);
+  --depart: cubic-bezier(.42,0,.75,.48);
+  --move: cubic-bezier(.32,.04,.16,1);
+  --touch: cubic-bezier(.2,.68,.32,1);
+  --settle: cubic-bezier(.2,.82,.26,1.12);
+  --tap: 95ms;
+  --fade: 155ms;
+  --reveal: 245ms;
+  --travel-ms: 330;
+  --travel: calc(var(--travel-ms) * 1ms);
+}
+
+@keyframes reveal { from { opacity:0; translate:0 var(--lift,6px) } }
+@keyframes appear { from { opacity:0 } }
+@keyframes turn { to { rotate:1turn } }
+@keyframes dial { from { rotate:-32deg; scale:.78; opacity:.35 } }
+@keyframes paper-in { from { translate:0 10%; opacity:0 } }
+@keyframes rise { from { scale:1 0 } }
+
+@media (prefers-reduced-motion:no-preference) {
+  /* Keep editor lines and caret out of page transitions. Never transform
+     ancestors of fixed panels or reposition the mouse target during entry. */
+  .studio-list:not([hidden]), .entity-panel, .sync-panel, .studio-view > .rs-panel,
+  .cloud-login .cloud-card, .cloud-pick, .source-body, .ov-banner, .ov-grid {
+    animation:reveal var(--travel) var(--arrive) backwards;
+  }
+  .source-setup, .entity-card, .entity-media, .lan-ticket, .error, .rs-error,
+  .sync-diff, .rs-favicon, .moment-picture, .entity-sub, .choice-panel footer {
+    animation:reveal var(--reveal) var(--arrive) backwards;
+  }
+  .edit-head, .pv-article, .entry-title, .writing > textarea, .pv-pane:not([hidden]),
+  .cloud-failure, .choice-list, .rs-grid, .formats.expanded > button {
+    animation:appear var(--fade) var(--touch);
+  }
+  .folder:nth-child(2) { --lag:28ms }
+  .folder:nth-child(3) { --lag:56ms }
+  .folder:nth-child(4) { --lag:84ms }
+  .folder-paper {
+    transform-origin:50% 90%;
+    animation:paper-in var(--travel) var(--arrive) var(--lag,0ms) backwards;
+    transition:transform var(--travel) var(--settle);
+  }
+  .folder-front { transform-origin:bottom; transition:transform var(--travel) var(--arrive) }
+  .ov-bar {
+    transform-origin:bottom;
+    animation:rise 400ms var(--arrive) 60ms backwards;
+    transition:background-color var(--fade) var(--touch),height var(--travel) var(--move);
+  }
+  .ov-bar span { animation:appear var(--fade) var(--touch) 220ms backwards }
+  .ov-label strong,.ov-doc,.ov-entry time,.rs-tile,.source-option,.sync-file,.entity-row,
+  .rs-search,.finder input,.category select,.attributes input,.attributes textarea,
+  .bar,.sidebar,.pv-series,.folder::before,.folder::after, :root {
+    transition:color var(--fade) var(--touch),background-color var(--fade) var(--touch),
+      border-color var(--fade) var(--touch);
+  }
+  button, .live-edit, .switch-track, :is(.rs-check,.entity-check) input[type=checkbox] {
+    transition:color var(--fade) var(--touch),background-color var(--fade) var(--touch),
+      opacity var(--fade) var(--touch),scale 210ms var(--settle);
+  }
+  :is(.btn,.icon-button,.modes button,.snippet-tool,.type-menu button,.nav-item,.folder):active:enabled {
+    scale:.964;
+    transition-duration:var(--tap);
+    transition-timing-function:var(--touch);
+  }
+  .nav-item:active:enabled,.folder:active:enabled { scale:.987 }
+  .tabs::before,.modes::before { transition:translate var(--reveal) var(--move) }
+  .switch-track > span, :is(.rs-check,.entity-check) input[type=checkbox]::after {
+    transition:transform var(--reveal) var(--settle),scale var(--fade) var(--arrive);
+  }
+  [role=switch]:active .switch-track > span { scale:1.1 .95 }
+  .nav-item svg, .ov-doc svg, .entity-kinds svg, .source-icon, .formats svg,
+  .rs-thumb img, .date-sort svg, .attribute-trigger svg, .section-trigger svg,
+  .ov-period svg, select::picker-icon {
+    transition:translate var(--reveal) var(--arrive),scale var(--reveal) var(--settle),
+      rotate var(--reveal) var(--move),transform var(--reveal) var(--move);
+  }
+  .edit-head:has(.section-menu:popover-open) .section-trigger svg,
+  .ov-period:has(select:open) svg { rotate:180deg }
+  .theme-toggle svg, .focus-toggle svg { animation:dial var(--travel) var(--arrive) }
+  /* Matching endpoint velocities avoid a hitch at each revolution. */
+  .spin { animation:turn 940ms cubic-bezier(.34,.23,.66,.77) infinite }
+  .editor-tools,.edit-foot,.pv-details {
+    transition:opacity var(--fade) var(--touch),translate var(--reveal) var(--arrive),
+      display var(--reveal) var(--arrive) allow-discrete;
+  }
+  .focused :is(.editor-tools,.edit-foot,.pv-details) {
+    opacity:0; translate:0 5px; pointer-events:none;
+    transition-duration:var(--tap);
+  }
+  @starting-style {
+    .editor-tools,.edit-foot,.pv-details { opacity:0; translate:0 5px }
+  }
+
+  /* All menus share timing, but unfold towards the content from their trigger. */
+  .type-menu { transform-origin:90% 0 }
+  .section-menu { transform-origin:12% 0 }
+  .snippet-menu { transform-origin:50% 100%; --offset:5px }
+  [popover],dialog,.attributes,.toast {
+    --duration:var(--reveal);
+    --curve:var(--arrive);
+    transition:opacity var(--fade) var(--touch),scale var(--duration) var(--curve),
+      translate var(--duration) var(--curve),display var(--duration) var(--curve) allow-discrete,
+      overlay var(--duration) var(--curve) allow-discrete;
+  }
+  :is([popover]:not(:popover-open),dialog:not([open]),.attributes[inert],.toast[inert]) {
+    --duration:130ms;
+    --curve:var(--depart);
+    transition-duration:var(--duration);
+    opacity:0;
+    pointer-events:none;
+  }
+  [popover]:not(:popover-open) { scale:.975; translate:0 var(--offset,-4px) }
+  dialog:not([open]) { scale:.985; translate:0 4px }
+  .attributes[inert] { translate:8px 0 }
+  .toast[inert] { translate:0 5px }
+  .shell:has(.editor) .toast { --offset:-7px }
+  @starting-style {
+    [popover]:popover-open { opacity:0; scale:.97; translate:0 var(--offset,-5px) }
+    dialog[open] { opacity:0; scale:.975; translate:0 8px }
+    .attributes:not([inert]) { opacity:0 }
+    .toast:not([inert]) { opacity:0; translate:0 var(--offset,8px) }
+  }
+  dialog::backdrop {
+    transition:opacity var(--fade) var(--touch),display var(--fade) var(--touch) allow-discrete,
+      overlay var(--fade) var(--touch) allow-discrete;
+  }
+  dialog:not([open])::backdrop { opacity:0; pointer-events:none }
+  @starting-style { dialog[open]::backdrop { opacity:0 } }
+
+  /* The anchor and dialog stay inside the viewport for the entire gesture.
+     Motion is clipped to the panel, including while the keyboard resizes it. */
+  .property-fields { animation:reveal var(--reveal) var(--arrive) backwards }
+  .attribute-menu:not([open]), .attribute-menu[open] { scale:none; translate:none }
+  @starting-style { .attribute-menu[open] { scale:none; translate:none } }
+  .attribute-menu .choice-panel { transition:translate var(--reveal) var(--arrive) }
+  .attribute-menu:not([open]) .choice-panel { translate:0 4px; transition:translate 125ms var(--depart) }
+  .attribute-menu.as-sheet:not([open]) .choice-panel { translate:0 12px }
+  @starting-style {
+    .attribute-menu[open] .choice-panel { translate:0 7px }
+    .attribute-menu.as-sheet[open] .choice-panel { translate:0 24px }
+  }
+  @supports (appearance:base-select) {
+    select:open::picker(select) { animation:reveal 175ms var(--arrive) }
+    select:open::picker-icon { rotate:180deg }
+  }
+
+  /* Native details keeps keyboard and screen reader behaviour. */
+  .pv-tree details[open] > div { animation:appear var(--fade) var(--arrive) }
+  .pv-title { transition:margin-bottom var(--reveal) var(--move) }
+  @supports (interpolate-size:allow-keywords) {
+    .pv-article .pv-details {
+      display:flex; interpolate-size:allow-keywords; block-size:auto; overflow:clip;
+      transition:opacity var(--fade) var(--touch),block-size var(--reveal) var(--move),
+        margin-bottom var(--reveal) var(--move),visibility var(--reveal) var(--move);
+    }
+    .focused .pv-article .pv-details { block-size:0; margin-bottom:0; visibility:hidden }
+  }
+  .series-action span { transition:opacity var(--fade) var(--touch),visibility var(--fade) var(--touch) }
+  @supports (interpolate-size:allow-keywords) and selector(details::details-content) {
+    :is(.pv-series,.pv-collapse,.attributes details)::details-content {
+      interpolate-size:allow-keywords;
+      block-size:0; overflow:clip; opacity:0;
+      transition:block-size var(--reveal) var(--move),opacity var(--fade) var(--touch),
+        content-visibility var(--reveal) var(--move) allow-discrete;
+    }
+    :is(.pv-series,.pv-collapse,.attributes details)[open]::details-content {
+      block-size:auto; opacity:1;
+    }
+  }
+}
+
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .folder:is(:hover,:focus-visible) .folder-paper { transform:translateY(-10%) rotate(-1.5deg) }
+  .folder:is(:hover,:focus-visible) .folder-front { transform:perspective(600px) rotateX(-5deg) }
+  :is(.entity-kinds,.formats) button:enabled:hover svg,.source-option:hover .source-icon { translate:0 -2px }
+  .nav-item:hover svg,.ov-entry:hover .ov-doc svg { scale:1.09 }
+  .rs-thumb:hover img { scale:1.035 }
+}
+
+@media (min-width:841px) and (prefers-reduced-motion:no-preference) {
+  .sidebar { transition:width var(--travel) var(--move),background-color var(--fade) var(--touch) }
+  .sidebar :is(.brand,.nav-item,.group-label) { white-space:nowrap }
+  .sidebar :is(.nav-item span,.nav-item small,.brand span,.group-label,.workspace,.manuscripts) {
+    animation:appear var(--fade) var(--touch) 70ms backwards;
+  }
+  .shell:not(:has(.editor)) .main { transition:margin-left var(--travel) var(--move) }
+}
+@media (max-width:840px) and (prefers-reduced-motion:no-preference) {
+  .sidebar,.scrim {
+    --duration:210ms;
+    --curve:var(--depart);
+    transition:transform var(--duration) var(--curve),opacity var(--duration) var(--touch),
+      visibility var(--duration) var(--curve);
+  }
+  .drawer :is(.sidebar,.scrim) { --duration:var(--travel); --curve:var(--arrive) }
+  .shell:not(.drawer) :is(.sidebar,.scrim) { pointer-events:none }
+}
+
+/* Includes portals outside .shell, generated content and top-layer backdrops. */
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after,*::backdrop { transition:none!important;animation:none!important;scroll-behavior:auto!important }
+}

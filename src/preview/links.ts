@@ -80,7 +80,7 @@ export function registerLinks(md: MarkdownIt) {
     if (webUrl(src)) {
       const hostname = escape(new URL(src).hostname)
       const style = escape(String(token.attrGet('style') ?? ''))
-      return `<button type="button" class="pv-remote" data-src="${escape(src)}" data-alt="${escape(text)}" style="${style}">${escape(text || '外部图片')}<small>点击加载 · ${hostname}</small></button>${suffix}`
+      return `<button type="button" class="pv-remote" data-src="${escape(src)}" data-alt="${escape(text)}" style="${style}">${escape(text || '外部图片')}<small>点击加载来自 ${hostname} 的图片</small></button>${suffix}`
     }
     const url = localImage(src, String(env?.path ?? ''))
     if (!url) return escape(text || '图片路径无效')

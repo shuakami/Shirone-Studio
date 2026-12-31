@@ -121,7 +121,7 @@ function EntryList({ rows, open, drafts, readOnly, filter, clear, navigate }: {
       return <button type="button" key={entry.path} className="ov-entry" title={title} onClick={() => open(entry)}>
         <span className="ov-doc"><Icon size={18}/></span>
         <span className="ov-label"><strong>{title}</strong>
-          {drafts ? <small>{names[kind]} · {entry.path.split('/').slice(2).join('/')}</small>
+          {drafts ? <small>{names[kind]}<span className="draft-path">{entry.path.split('/').slice(2).join('/')}</span></small>
             : <small>{typeof category === 'string' && category.trim() ? category : '未分类'}</small>}
         </span>
         {!drafts && <time dateTime={day || undefined}>{day || '未标日期'}</time>}
@@ -176,7 +176,7 @@ export function Overview({ library, open, create, navigate, refresh, loading, re
               <span>{excerpt}</span>
             </span>
             <span className="folder-front">
-              <span><Icon size={19} trigger="parent"/>{names[kind]}</span>
+              <span><Icon size={19} trigger="none"/>{names[kind]}</span>
               <small>{data.counts[kind]} {kind==='posts'?'篇':kind==='moments'?'条':'个'}</small>
             </span>
           </button>

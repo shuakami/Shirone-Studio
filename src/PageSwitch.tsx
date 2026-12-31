@@ -52,7 +52,7 @@ export function usePageSwitch(notify:(message:string)=>void, update:(next:PageSt
       message:<>重新构建后，{effect}本次只保存开关。</>,
       details:<div className="confirm-file"><FileCog size={18}/><div>
         <strong>config/{kind}.yaml</strong>
-        <small>{cloud?<>提交到 <bdi>{cloud.workspace.fullName}</bdi> · <bdi>{cloud.workspace.branch}</bdi></>:'写入本地内容库'}</small>
+        <small>{cloud?<>提交到 <bdi>{cloud.workspace.fullName}</bdi> 的 <bdi>{cloud.workspace.branch}</bdi></>:'写入本地内容库'}</small>
       </div></div>,
       accept:cloud?`${action}并提交`:`确认${action}`,
     })) return

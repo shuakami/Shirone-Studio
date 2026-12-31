@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Check, ChevronLeft, ImagePlus, Plus, Trash2,
+import { useEffect, useLayoutEffect, useState, type RefObject } from 'react'
+import { ArrowDown, ArrowUp, Check, ChevronLeft, Picture, Trash2,
   X } from './icons'
 import type { Field, Item } from '../server/data-schema.mjs'
 import { MediaPanel } from './Resources'
@@ -54,9 +54,9 @@ function InputsGrid({fields,item,update,pick,readOnly}:Inputs) {
         const noun = f.item || f.label
         return <section className="entity-group" key={f.key}>
           <div className="entity-group-head">
-            <strong>{f.label}{!group && ` · ${entries.length}`}</strong>
+            <strong>{f.label}{!group && `（${entries.length}）`}</strong>
             {!readOnly && (!group || !entries.length) && <button type="button" className="btn"
-              onClick={()=>put([...entries,defaults(f.fields!)])}><Plus size={14}/>添加{noun}</button>}
+              onClick={()=>put([...entries,defaults(f.fields!)])}>添加{noun}</button>}
           </div>
           {entries.map((entry,i)=><div className="entity-sub" key={i}>
             {!readOnly && <div className="entity-group-head">
@@ -92,7 +92,7 @@ function InputsGrid({fields,item,update,pick,readOnly}:Inputs) {
           <input {...input} value={text} list={selection?'entity-categories':undefined}
             placeholder={f.placeholder || (selection?'输入或选择分类':f.type==='image'?'图片路径或网址':f.type==='url'?'网址或站内路径':undefined)}
             onChange={event=>setText(event.target.value)}/>
-          {f.type==='image' && !readOnly && <button type="button" title={`选择${f.label}`} className="btn" onClick={()=>pick(setText)}><ImagePlus size={16}/></button>}
+          {f.type==='image' && !readOnly && <button type="button" title={`选择${f.label}`} className="btn" onClick={()=>pick(setText)}><Picture size={16}/></button>}
         </div>}
       </div>
     })}
@@ -113,6 +113,8 @@ function StringList({field,value,update}:{field:Field;value:unknown;update:(list
 }
 
 type FormProps = {
+  dialog:RefObject<HTMLDialogElement|null>
+  open:boolean
   title:string
   fields:Field[]
   initial:Item
@@ -123,19 +125,19 @@ type FormProps = {
   changed:(dirty:boolean)=>void
   readOnly:boolean
 }
-export function DataForm({title,fields,initial,categories,apply,close,notify,changed,readOnly}:FormProps) {
+export function DataForm({dialog,open,title,fields,initial,categories,apply,close,notify,changed,readOnly}:FormProps) {
   const confirm = useConfirm()
-  const dialog = useRef<HTMLDialogElement>(null)
   const [draft,setDraft] = useState(initial)
   const [error,setError] = useState('')
   const [picker,setPicker] = useState<{apply:(url:string)=>void}>()
   const dirty = JSON.stringify(draft)!==JSON.stringify(initial)
   useEffect(()=>changed(dirty),[dirty,changed])
-  useEffect(()=>{
+  useLayoutEffect(()=>{
+    if (!open) return
     const modal = dialog.current!
     modal.showModal()
     return ()=>modal.close()
-  },[])
+  },[dialog,open])
   async function leave() {
     if (picker) {setPicker(undefined);return}
     if (!dirty || await confirm({
@@ -144,7 +146,7 @@ export function DataForm({title,fields,initial,categories,apply,close,notify,cha
       cancel:'继续编辑',accept:'放弃修改',
     })) close()
   }
-  return <dialog className="entity-dialog" ref={dialog} aria-label={title}
+  return <dialog inert={!open} aria-hidden={!open} className="entity-dialog" ref={dialog} aria-label={title}
     onCancel={event=>{event.preventDefault();leave()}}>
     {picker && <section className="entity-media">
       <button type="button" className="btn" onClick={()=>setPicker(undefined)}><ChevronLeft size={16} style={{transform:'scaleX(-1)'}} trigger="none"/>返回表单</button>

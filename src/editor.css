@@ -10,6 +10,10 @@
 .type-menu button{border-radius:7px;min-width:35px;min-height:35px;padding-inline:10px}
 .type-menu button:first-of-type{margin-left:auto}
 .type-menu button:hover,.type-menu button[aria-pressed=true]{background:var(--menu-active);color:var(--blue)}
+.type-menu .size-small{font-size:12px}
+.type-menu .size-large{font-size:19px}
+.enter-help kbd{font:500 11px var(--ui);color:var(--ink)}
+.enter-help kbd:nth-of-type(2){margin-left:12px}
 .type-menu output{font-variant-numeric:tabular-nums;text-align:center;min-width:24px}
 .shell:has(.editor.focused) .sidebar,.bar:has(.focus-toggle[aria-pressed=true])>button,
 .focused .editor-tools,.focused .edit-foot{display:none}
@@ -21,7 +25,7 @@
 .sheet{display:flex;flex-direction:column;height:calc(100dvh - 68px);min-height:300px}
 /* Use the page margin first. Only move the sheet if its text would sit under the properties. */
 @media(min-width:960px){
-  .edit-grid:has(.attributes){padding-inline-end:clamp(0px,calc(var(--measure) + 748px - 100%),374px)}
+  .edit-grid:has(.attributes:not([inert])){padding-inline-end:clamp(0px,calc(var(--measure) + 748px - 100%),374px)}
 }
 .attributes{background:var(--menu);position:fixed;inset:54px 24px auto auto;z-index:8;width:min(350px,calc(100vw - 24px));max-height:calc(100dvh - 74px);border-radius:14px;padding:0 20px 22px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;outline:0}
 .attributes header{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:13px 0;background:var(--menu)}
@@ -70,8 +74,10 @@
 }
 .modes{gap:2px;flex:none}
 .modes button{display:flex;align-items:center;justify-content:center;gap:5px;padding:0 10px;height:34px;color:var(--muted);border-radius:9px;font-size:13px}
-.modes button[aria-pressed=true]{background:var(--soft);color:var(--blue);font-weight:600}
-.writing{display:flex;min-height:0;flex:1}
+.modes::before{inset:0 auto 0 0;width:calc(50% - 1px);border-radius:9px;background:var(--soft)}
+.modes:has(button:last-child[aria-pressed=true])::before{translate:calc(100% + 2px)}
+.modes button[aria-pressed=true]{color:var(--blue);font-weight:600}
+.writing{mask-image:linear-gradient(black calc(100% - 24px),transparent);display:flex;min-height:0;flex:1}
 .writing>textarea,.preview-wrap{flex:1;min-width:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .writing>textarea{border:0;border-radius:0;background:transparent;resize:none;font:calc(var(--text-size) - 1px)/1.85 ui-monospace,Consolas,monospace;padding:12px 28px 20vh;tab-size:2;max-width:var(--measure);margin-inline:auto;caret-color:var(--blue)}
 .edit-foot{order:3;font-size:11px;color:var(--muted);gap:12px;padding:6px 14px 0}

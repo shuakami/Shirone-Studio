@@ -67,7 +67,7 @@ class RenderedBlock extends WidgetType {
       const next = document.createElement('button')
       next.type='button'
       next.className='live-continue'
-      next.textContent='＋ 继续写'
+      next.textContent='继续写'
       next.addEventListener('mousedown',e=>e.preventDefault())
       next.addEventListener('click',()=>{
         const from = view.state.doc.length

@@ -4,10 +4,10 @@
 .attribute-trigger {
   display:flex; align-items:center; gap:9px; min-height:39px; min-width:0; padding:8px 10px;
   border:0; border-radius:9px; color:var(--ink); background:var(--paper);
-  text-align:left; font-size:13px; line-height:1.5; transition:background .15s;
+  text-align:left; font-size:13px; line-height:1.5;
 }
 .attribute-trigger span,.choice-row span { flex:1; min-width:0; overflow-wrap:anywhere; white-space:normal }
-.attribute-trigger svg { color:var(--muted); transition:transform .16s }
+.attribute-trigger svg { color:var(--muted) }
 .attribute-trigger[aria-expanded=true],.attribute-trigger:enabled:hover { color:var(--blue) }
 .attribute-trigger[aria-expanded=true] svg { color:var(--blue) }
 .attribute-trigger[aria-expanded=true] svg:last-child { transform:rotate(180deg) }
@@ -57,10 +57,4 @@ body:has(.attribute-menu[open]) .attributes { opacity:0 }
 .as-sheet .choice-search input { font-size:16px; min-height:43px }
 @media(pointer:coarse),(max-width:700px) {
   .attribute-trigger { font-size:16px; min-height:46px }
-}
-
-@media(prefers-reduced-motion:no-preference) {
-  .attribute-menu[open] { animation:studio-fade .13s ease-out }
-  .attribute-menu.as-sheet[open] { animation:studio-fade .18s ease-out }
-  .attribute-menu.as-sheet[open]::backdrop { animation:studio-fade .16s ease-out }
 }
