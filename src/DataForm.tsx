@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Check, ChevronLeft, ImagePlus, Plus, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ChevronLeft, ImagePlus, Plus, Trash2,
+  X } from './icons'
 import type { Field, Item } from '../server/data-schema.mjs'
 import { MediaPanel } from './Resources'
 import { useConfirm } from './Confirm'
@@ -146,7 +147,7 @@ export function DataForm({title,fields,initial,categories,apply,close,notify,cha
   return <dialog className="entity-dialog" ref={dialog} aria-label={title}
     onCancel={event=>{event.preventDefault();leave()}}>
     {picker && <section className="entity-media">
-      <button type="button" className="btn" onClick={()=>setPicker(undefined)}><ChevronLeft size={16}/>返回表单</button>
+      <button type="button" className="btn" onClick={()=>setPicker(undefined)}><ChevronLeft size={16} style={{transform:'scaleX(-1)'}} trigger="none"/>返回表单</button>
       <MediaPanel notify={notify} onPick={url=>{picker.apply(url);setPicker(undefined)}}/>
     </section>}
     <form hidden={!!picker} onSubmit={event=>{

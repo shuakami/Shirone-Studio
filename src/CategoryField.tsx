@@ -1,4 +1,4 @@
-import {FolderOpen} from 'lucide-react'
+import { FolderOpen } from './icons'
 import {AttributeSelect} from './AttributeSelect'
 
 type Props = {label:string; value:string; options:string[]; onChange:(value:string)=>void; fallback?:string}

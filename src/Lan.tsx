@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, CircleAlert, Clock3, RefreshCw, Wifi } from 'lucide-react'
+import { ArrowLeft, CircleAlert, Clock3, RefreshCw, Wifi } from './icons'
 import { api, post } from './api'
 
 type Pairing = {urls:string[]} & ({direct:true; admin?:boolean} | {direct?:false; code:string; expires:number})
@@ -31,7 +31,7 @@ export function PhonePair() {
       aria-label="配对码" placeholder="00000000" value={code} disabled={busy} aria-invalid={!!error}
       onChange={event=>{setCode(event.target.value.replace(/\D/g,'').slice(0,8)); setError('')}}/>
     {error && <Problem text={error}/>}
-    <button className="btn primary" disabled={busy || code.length!==8}>{busy?'正在连接…':'连接工作台'}<ArrowRight size={17}/></button>
+    <button className="btn primary" disabled={busy || code.length!==8}>{busy?'正在连接…':'连接工作台'}</button>
     <small><Wifi size={15}/>请保持手机与电脑连接同一局域网。</small>
   </form>
 }

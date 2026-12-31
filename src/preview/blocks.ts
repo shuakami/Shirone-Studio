@@ -53,7 +53,7 @@ function card(kind: string, attrs: Record<string, string>) {
   const { repo, title, bvid, id, acid, src } = attrs
   if (kind === 'github') {
     if (!repo || !/^[a-z0-9][\w-]*\/[\w.-]+$/i.test(repo) || /\/(?:\.|\.\.)$/.test(repo)) return ''
-    return `<a class="pv-repo" href="https://github.com/${escape(repo)}" target="_blank" rel="noopener noreferrer"><span>GitHub</span><strong>${escape(repo)}</strong><span aria-hidden="true">↗</span></a>`
+    return `<a class="pv-repo" href="https://github.com/${escape(repo)}" target="_blank" rel="noopener noreferrer"><span>GitHub</span><strong>${escape(repo)}</strong></a>`
   }
   let href = '', name = '视频'
   if (kind === 'bilibili' && /^BV[A-Za-z0-9]+$/.test(bvid ?? '')) {
@@ -67,7 +67,7 @@ function card(kind: string, attrs: Record<string, string>) {
     if (webUrl(src)) href = src
   } else return ''
   const label = `<span>${escape(name)}</span>${escape(title || src || id || bvid || acid)}`
-  return href ? `<a class="pv-repo" href="${escape(href)}" target="_blank" rel="noopener noreferrer">${label}<span>↗</span></a>` : `<div class="pv-repo">${label}</div>`
+  return href ? `<a class="pv-repo" href="${escape(href)}" target="_blank" rel="noopener noreferrer">${label}</a>` : `<div class="pv-repo">${label}</div>`
 }
 
 interface Section extends Record<string, unknown> {

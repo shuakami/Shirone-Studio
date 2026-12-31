@@ -56,9 +56,9 @@ body:has(.attribute-menu[open]) { overflow:hidden }
 @media(pointer:coarse),(max-width:700px) {
   .attribute-trigger { font-size:16px; min-height:46px }
 }
-@keyframes choice-rise { from { transform:translateY(18px); opacity:0 } }
+
 @media(prefers-reduced-motion:no-preference) {
   .attribute-menu[open] { animation:studio-fade .13s ease-out }
-  .attribute-menu.as-sheet[open] { animation:choice-rise .18s ease-out }
+  .attribute-menu.as-sheet[open] { animation:studio-fade .18s ease-out }
   .attribute-menu.as-sheet[open]::backdrop { animation:studio-fade .16s ease-out }
 }

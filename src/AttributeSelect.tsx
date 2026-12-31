@@ -1,11 +1,11 @@
 import {useId, useLayoutEffect, useRef, useState, type KeyboardEvent} from 'react'
 import {createPortal} from 'react-dom'
-import {Check, ChevronDown, Plus, Search, X, type LucideIcon} from 'lucide-react'
+import { Check, ChevronDown, Plus, Search, X, type StudioIcon } from './icons'
 import './attribute-select.css'
 
 type Choice = {value:string; label:string; detail?:string}
 type Props = {
-  label:string; icon:LucideIcon; options:Choice[]; value:string
+  label:string; icon:StudioIcon; options:Choice[]; value:string
   onChange:(value:string)=>void; allowCreate?:boolean
 }
 
@@ -136,7 +136,7 @@ function ChoiceMenu({label,icon:Icon,options,value,allowCreate,anchor,close,onCh
           {visible.map(item=><button type="button" role="option" className="choice-row" key={item.value}
             aria-selected={item.value===value} onClick={()=>onChange(item.value)}>
             <span>{item.label}{item.detail && <small>{item.detail}</small>}</span>
-            {item.value===value && <Check size={17} strokeWidth={2.4}/>}
+            {item.value===value && <Check size={17}/>}
           </button>)}
           {!visible.length && <p role="status">没有匹配的选项</p>}
         </div>
