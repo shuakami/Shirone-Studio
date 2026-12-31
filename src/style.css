@@ -171,6 +171,8 @@ main{padding:28px 36px 44px;max-width:1530px;margin:0 auto}
   .page-title{font-size:22px}
   .collection{margin-top:14px}
   .filters{width:100%;gap:8px}
+  .filters .category{min-width:0;max-width:54%}
+  .filters .category select{min-height:42px;font-size:16px;text-overflow:ellipsis}
   .finder{flex:1;min-width:0}
   .finder input{width:100%;padding-right:28px}
   .finder kbd,.column-names,.crumb{display:none}
@@ -187,7 +189,7 @@ main{padding:28px 36px 44px;max-width:1530px;margin:0 auto}
 @keyframes studio-fade{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:no-preference){
   .studio-view,.studio-list:not([hidden]),.editor{animation:studio-arrive .21s ease-out}
-  .sidebar,.bar,.toast,.sheet .preview-wrap,.attributes,.writing.mode-0 textarea,.ov-recent .ov-entry{animation:studio-fade .19s ease-out}
+  .sidebar,.bar,.toast,.sheet .preview-wrap,.attributes,.writing>textarea,.ov-recent .ov-entry{animation:studio-fade .19s ease-out}
   .nav-item svg,.ov-entry .ov-arrow{transition:transform .18s ease}
   .nav-item:hover svg,.ov-entry:hover .ov-arrow{transform:translateX(2px)}
   .sidebar{transition:width .22s ease,padding .22s ease}

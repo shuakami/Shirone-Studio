@@ -1,25 +1,48 @@
 .pv-article {
   box-sizing: border-box;
   width: 100%;
-  max-width: 82ch;
+  max-width: 920px;
   min-width: 0;
   margin-inline: auto;
-  padding: clamp(20px, 4%, 40px) clamp(18px, 5%, 48px) 56px;
+  padding: clamp(18px, 4%, 36px) clamp(16px, 5%, 36px) 56px;
+  min-height: 100%;
   background: var(--paper);
   color: var(--ink);
-  font-size: 15px;
-  line-height: 1.9;
+  font-size: 16px;
+  line-height: 1.8;
+  container-type: inline-size;
   overflow-wrap: anywhere;
   line-break: strict;
 }
 .pv-article .pv-title {
-  margin: 0 0 10px;
-  font-size: 1.8em;
-  line-height: 1.45;
+  position: relative;
+  margin: 0 0 14px;
+  font-size: clamp(24px, 5cqi, 36px);
+  line-height: 1.35;
   font-weight: 700;
   text-wrap: pretty;
 }
-.pv-details { color: var(--muted); font-size: 13px; margin-bottom: 1.8em; }
+.pv-title::before { content:''; position:absolute; left:clamp(-20px,-2.7cqi,-10px); top:.23em; height:.9em; width:5px; border-radius:4px; background:var(--blue) }
+.pv-title textarea { display:block; width:100%; font:inherit; resize:none; field-sizing:content; background:transparent; border:0; border-radius:0; padding:0; color:inherit; overflow:hidden }
+.pv-stats,.pv-details,.pv-stats span,.pv-details span,.pv-series summary { display:flex;align-items:center }
+.pv-stats,.pv-details { color:var(--muted); flex-wrap:wrap; gap:8px 20px; font-size:14px; margin-bottom:14px }
+.pv-stats span,.pv-details span { gap:7px; min-width:0 }
+.pv-stats svg,.pv-details svg { color:var(--blue); width:24px; height:24px; padding:5px; background:var(--soft); border-radius:7px }
+.pv-details svg { width:32px; height:32px; padding:7px; border-radius:10px }
+.pv-banner { margin:22px 0 }
+.pv-article .pv-banner hr { margin:0; border-top:1px dashed var(--line) }
+.pv-article .pv-banner img { width:100%; margin:0; border-radius:12px }
+.pv-series { background:var(--bg); padding:13px 16px; border-radius:12px; margin:20px 0; font-size:14px }
+.pv-series summary { gap:8px; cursor:pointer; font-weight:600; color:var(--blue) }
+.pv-series summary small { color:var(--muted); font-weight:400; margin-left:auto; flex:none }
+.pv-series summary::after { content:'＋' }
+.pv-series[open] summary::after { content:'－' }
+.pv-series ol { margin-bottom:0; padding-left:24px }
+.pv-series [aria-current=true] { font-weight:650; color:var(--blue) }
+@container (width < 460px) {
+  .pv-details,.pv-stats { font-size:13px; gap:6px 12px }
+  .pv-details svg { width:25px; height:25px; padding:5px; border-radius:7px }
+}
 .pv-copy :is(h1, h2, h3, h4, h5, h6) {
   line-height: 1.5;
   margin: 1.7em 0 .65em;
@@ -35,7 +58,7 @@
 .pv-copy :is(ul, ol) { padding-inline-start: 1.65em; }
 .pv-copy li :is(ul, ol, p) { margin: .35em 0; }
 .pv-copy li::marker { color: var(--blue); }
-.pv-copy a[href] { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+.pv-copy a[href] { color: var(--blue); text-decoration: underline dashed; text-underline-offset: 4px; }
 .pv-copy hr { margin: 2em 0; border: 0; border-top: 1px solid var(--line); }
 .pv-copy img { display: block; max-width: 100%; height: auto; margin: 1.1em auto; border-radius: 9px; }
 .pv-copy code { font: .91em/1.7 Consolas, monospace; background: var(--soft); padding: .12em .32em; border-radius: 4px; }

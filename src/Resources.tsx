@@ -1,14 +1,15 @@
 import { CloudNotice, useCloud } from './Cloud';
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, ChevronRight, CircleUserRound, Copy, Globe, ImagePlus, Images, Info, Megaphone, PanelsTopLeft, Save, Search, Upload } from 'lucide-react';
+import { AlertCircle, ChevronRight, CircleUserRound, Copy, Globe, ImagePlus, Images, Info, Megaphone, MessagesSquare, Navigation, PanelsTopLeft, Plus, Save, Search, Trash2, Upload, X } from 'lucide-react';
 import { api, imageUrl } from './api';
 import { PageSwitch, pageIcons, pageNames, usePageSwitch, type PageState } from './PageSwitch';
 import './resources.css';
 
 type Notify = (text: string) => void;
 type Media = { path: string; url: string; size: number; mtime: number };
-type Fields = Record<string, string | boolean>;
-type Settings = { path: string; revision: string; fields: Fields };
+type Favicon = { src: string; theme?: 'light'|'dark'; sizes?: string };
+type Fields = Record<string, string | boolean | Favicon[]>;
+type Settings = { path: string; revision: string|null; fields: Fields; error?: string };
 
 function message(error: unknown) {
   return error instanceof Error ? error.message : '请求失败，请重试。';
@@ -91,7 +92,7 @@ export function MediaPanel({ notify, onPick }: { notify: Notify; onPick?: (url: 
   return <section className="rs-panel">
     <div className="rs-header">
       {onPick ? <h2>选择图片</h2> : <h1 className="page-title">媒体库</h1>}
-      {!readOnly && <><input ref={input} type="file" multiple hidden accept=".png,.jpg,.jpeg,.gif,.webp,.avif"
+      {!readOnly && <><input ref={input} type="file" multiple hidden accept=".png,.jpg,.jpeg,.gif,.webp,.avif,.ico"
         onChange={event => {
           const files = Array.from(event.currentTarget.files ?? []);
           event.currentTarget.value = '';
@@ -151,6 +152,14 @@ const groups: Record<string, { title: string; icon: typeof Globe; inputs: Field[
     { key: 'content', label: '公告内容', type: 'textarea' },
     { key: 'closable', label: '允许访客关闭公告', type: 'checkbox' },
   ] },
+  'config/moments.yaml': { title: '动态页', icon: MessagesSquare, inputs: [
+    { key: 'title', label: '动态页标题', placeholder: '动态' },
+    { key: 'description', label: '动态页描述', type: 'textarea', placeholder: '使用主题默认描述' },
+  ] },
+  'config/nav-bar.yaml': { title: '博客导航', icon: Navigation, inputs: [
+    { key: 'moments', label: '显示动态入口', type: 'checkbox' },
+    { key: 'series', label: '显示系列入口', type: 'checkbox' },
+  ] },
 };
 
 type SettingsProps = { notify: Notify; onDirty: (dirty: boolean) => void; openPage: (kind: string) => void };
@@ -158,13 +167,20 @@ export function SettingsPanel({ notify, onDirty, openPage }: SettingsProps) {
   const cloud = useCloud();
   const { data, setData, status } = useList<Settings>('/api/settings');
   const pages = useList<PageState>('/api/page-switches');
-  const switches = usePageSwitch(notify, next => {
-    pages.setData(current => current?.map(item => item.kind === next.kind ? next : item) ?? null);
+  const switches = usePageSwitch(notify, (next, previous) => {
+    pages.setData(current => current && (current.some(item => item.kind === next.kind)
+      ? current.map(item => item.kind === next.kind ? next : item) : [...current, next]));
+    if (next.kind === 'moments' && previous !== undefined) {
+      setData(current => current?.map(item => item.path === 'config/moments.yaml' && item.revision === previous
+        ? {...item, revision: next.revision} : item) ?? null);
+    }
   });
   const { readOnly } = switches;
   const [drafts, setDrafts] = useState<Record<string, Fields>>({});
   const [saving, setSaving] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const picker = useRef<HTMLDialogElement>(null);
+  const [pick, setPick] = useState<((url:string)=>void)>();
   const dirty = Object.keys(drafts).length > 0;
   useEffect(() => { onDirty(dirty); }, [onDirty, dirty]);
 
@@ -172,11 +188,16 @@ export function SettingsPanel({ notify, onDirty, openPage }: SettingsProps) {
     setDrafts(current => {
       const next = { ...current };
       const fields = { ...(current[item.path] ?? item.fields), ...update };
-      if (update && Object.keys(fields).some(key => fields[key] !== item.fields[key])) next[item.path] = fields;
+      if (update && Object.keys(fields).some(key => changed(item,key,fields[key]))) next[item.path] = fields;
       else delete next[item.path];
       return next;
     });
     setErrors(current => ({ ...current, [item.path]: '' }));
+  }
+
+  function changed(item:Settings, key:string, value:Fields[string]) {
+    const original = item.fields[key] ?? (key === 'favicon' ? [] : '');
+    return JSON.stringify(original) !== JSON.stringify(value);
   }
 
   async function save(item: Settings) {
@@ -186,9 +207,14 @@ export function SettingsPanel({ notify, onDirty, openPage }: SettingsProps) {
     try {
       const saved = await api<Settings>('/api/settings', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...item, fields: drafts[path] }),
+        body: JSON.stringify({ ...item, fields: Object.fromEntries(Object.entries(drafts[path]).filter(([key,val])=>changed(item,key,val))) }),
       });
       setData(current => current?.map(entry => entry.path === path ? saved : entry) ?? null);
+      if (path === 'config/moments.yaml') {
+        pages.setData(current => current && (item.revision === null
+          ? [...current, {kind:'moments',enabled:true,revision:saved.revision}]
+          : current.map(row => row.kind === 'moments' ? {...row,revision:saved.revision} : row)));
+      }
       change(item);
       notify(`${groups[path]?.title ?? '设置'}${cloud ? `已提交到 ${cloud.workspace.branch}` : '已保存'}`);
     } catch (reason) {
@@ -198,13 +224,56 @@ export function SettingsPanel({ notify, onDirty, openPage }: SettingsProps) {
     }
   }
 
+  function imageField(label:string, value:string, update:(url:string)=>void, required=false) {
+    let preview = '';
+    if (/^\/(?!\/).+\.(?:png|jpe?g|webp|gif|avif|ico)(?:[?#].*)?$/i.test(value)) {
+      try { preview = imageUrl('public' + decodeURIComponent(value.split(/[?#]/)[0])); } catch { /* incomplete address */ }
+    }
+    return <div className="rs-image-field">
+      <span className="rs-image-preview">{preview ? <img src={preview} alt=""/> : <Images size={17}/>}</span>
+      <input aria-label={label} value={value} required={required} placeholder="/images/icon.png 或 https://…" onChange={e=>update(e.target.value)}/>
+      <button type="button" className="btn" title={'选择'+label} aria-label={'选择'+label} onClick={()=>{
+        setPick(()=>update);
+        picker.current?.showModal();
+      }}><ImagePlus size={16}/></button>
+    </div>;
+  }
+
+  function faviconEditor(item:Settings, fields:Fields) {
+    const icons = Array.isArray(fields.favicon) ? fields.favicon : [];
+    function edit(index:number, patch:Partial<Favicon>) {
+      const next = {...icons[index],...patch};
+      if (!next.theme) delete next.theme;
+      if (!next.sizes) delete next.sizes;
+      change(item,{favicon: icons.map((icon,i)=>i===index ? next : icon)});
+    }
+    return <div className="rs-branding">
+      <div className="rs-switch-head">
+        <h3>浏览器标签页图标 · Favicon</h3>
+        {!readOnly && <button type="button" className="btn" onClick={()=>change(item,{favicon:[...icons,{src:''}]})}><Plus size={15}/>添加图标</button>}
+      </div>
+      {!icons.length && <small>当前使用主题默认图标。可添加通用图标，或分别设置浅色和深色版本。</small>}
+      {icons.map((icon,index)=><div className="rs-favicon" key={index}>
+        {imageField(`图标地址 ${index+1}`,icon.src,src=>edit(index,{src}),true)}
+        <div className="rs-icon-options">
+          <select aria-label={`图标主题 ${index+1}`} value={icon.theme ?? ''} onChange={e=>edit(index,{theme:e.target.value as Favicon['theme']})}>
+            <option value="">通用</option><option value="light">浅色</option><option value="dark">深色</option>
+          </select>
+          <input aria-label={`图标尺寸 ${index+1}`} value={icon.sizes ?? ''} placeholder="尺寸（可选）如 32x32" onChange={e=>edit(index,{sizes:e.target.value})}/>
+          {!readOnly && <button title="移除图标" aria-label={`移除图标 ${index+1}`} type="button" className="icon-button" onClick={()=>change(item,{favicon:icons.filter((_,i)=>i!==index)})}><Trash2 size={16}/></button>}
+        </div>
+      </div>)}
+    </div>;
+  }
+
   function form(path: string) {
     const item = data?.find(entry => entry.path === path);
     if (!item) return null;
     const group = groups[path];
+    if (item.error) return <ErrorNotice text={`${group.title}：${item.error}`}/>;
     const Icon = group.icon;
     const fields = drafts[path] ?? item.fields;
-    const className = path === 'config/announcement.yaml' ? 'rs-card rs-announcement' : 'rs-card';
+    const className = path === 'config/site.yaml' ? 'rs-card rs-basic' : 'rs-card';
     return <form className={className} onSubmit={event => { event.preventDefault(); void save(item); }}>
       <h2><Icon size={18} />{group.title}</h2>
       <fieldset disabled={readOnly || saving === path} aria-label={group.title}>
@@ -214,13 +283,18 @@ export function SettingsPanel({ notify, onDirty, openPage }: SettingsProps) {
             <input type="checkbox" checked={fields[key] === true} onChange={event => update(event.target.checked)} />{label}
           </label>;
           const value = String(fields[key] ?? '');
+          if (key === 'avatar') return <div className="rs-avatar-field" key={key}>头像地址
+            {imageField(label,value,avatar=>change(item,{avatar}))}</div>;
           return <label key={key} className={half ? 'rs-half' : ''}>
             <span>{label}{required && <b aria-hidden="true"> *</b>}</span>
-            {type === 'textarea' ? <textarea rows={3} value={value} onChange={event => update(event.target.value)} />
+            {type === 'textarea' ? <textarea rows={3} placeholder={placeholder} value={value} onChange={event => update(event.target.value)} />
               : <input type={type ?? 'text'} required={required} placeholder={placeholder} value={value} onChange={event => update(event.target.value)} />}
           </label>;
         })}
+        {path === 'config/site.yaml' && faviconEditor(item,fields)}
       </fieldset>
+      {path === 'config/nav-bar.yaml' && <p className="rs-switch-note">入口同时用于顶栏和手机菜单。关闭页面时主题会自动隐藏对应入口。</p>}
+      {path === 'config/moments.yaml' && <p className="rs-switch-note">对应 /moments/。留空或使用 $t: 开头的主题词条可沿用多语言文案。动态正文和配图在「动态（说说）」中编辑。</p>}
       {errors[path] && <ErrorNotice text={errors[path]} />}
       {!readOnly && <div className="rs-actions">
         {drafts[path] && <button type="button" className="btn" disabled={saving === path} onClick={() => change(item)}>撤销更改</button>}
@@ -229,44 +303,58 @@ export function SettingsPanel({ notify, onDirty, openPage }: SettingsProps) {
     </form>;
   }
 
-  const items = pages.data ?? [];
+  const items = [...(pages.data ?? [])];
+  if (pages.data && !items.some(row=>row.kind==='moments') && data?.some(row=>row.path==='config/moments.yaml' && row.revision===null)) {
+    items.push({kind:'moments',enabled:true,revision:null});
+  }
   const count = items.filter(item => item.enabled).length;
   return <section className="rs-panel rs-settings">
     <h1 className="page-title">站点设置</h1>
+    {status}
     <div className="rs-settings-grid">
-      {status}
-      {form('config/site.yaml')}
-      <section className="rs-card rs-switches" aria-label="页面与组件">
-        <div className="rs-switch-head">
-          <h2><PanelsTopLeft size={18} />页面与组件</h2>
-          {!!items.length && <span>已开启 {count} / {items.length}</span>}
-        </div>
-        {pages.status}
-        {switches.error}
-        {pages.data && !items.length && <p className="rs-switch-note">当前内容库没有可用的页面开关。</p>}
-        {!!items.length && <>
-          <div className="rs-switch-list">
-            {items.map(item => {
-              const { kind, enabled } = item;
-              const Icon = pageIcons[kind];
-              const label = pageNames[kind];
-              return <div key={kind} className="rs-switch-row" data-enabled={enabled}>
-                <button type="button" className="rs-switch-link" aria-label={`管理${label}内容`}
-                  title={`管理${label}内容`} onClick={() => openPage(kind)}>
-                  <span className="rs-switch-icon"><Icon size={18} /></span>
-                  <span>{label}<small>{kind === 'music' ? '侧栏组件' : `/${kind}/`}</small></span>
-                  <ChevronRight size={14} />
-                </button>
-                <PageSwitch page={item} control={switches} disabled={!!saving} />
-              </div>;
-            })}
+      <div className="rs-settings-column">
+        {form('config/site.yaml')}
+        {form('config/profile.yaml')}
+        {form('config/announcement.yaml')}
+      </div>
+      <div className="rs-settings-column">
+        <section className="rs-card rs-switches" aria-label="页面与组件">
+          <div className="rs-switch-head">
+            <h2><PanelsTopLeft size={18} />页面与组件</h2>
+            {!!items.length && <span>已开启 {count} / {items.length}</span>}
           </div>
-          <p className="rs-switch-note"><Info size={15} />{readOnly ? '当前仓库只读，可点击名称查看内容。'
-            : `开关单独${cloud ? '提交' : '保存'}，站点重新构建后生效。`}</p>
-        </>}
-      </section>
-      {form('config/profile.yaml')}
-      {form('config/announcement.yaml')}
+          {pages.status}
+          {switches.error}
+          {pages.data && !items.length && <p className="rs-switch-note">当前内容库没有可用的页面开关。</p>}
+          {!!items.length && <>
+            <div className="rs-switch-list">
+              {items.map(item => {
+                const { kind, enabled } = item;
+                const Icon = pageIcons[kind];
+                const label = pageNames[kind];
+                return <div key={kind} className="rs-switch-row" data-enabled={enabled}>
+                  <button type="button" className="rs-switch-link" aria-label={`管理${label}内容`}
+                    title={`管理${label}内容`} onClick={() => openPage(kind)}>
+                    <span className="rs-switch-icon"><Icon size={18} /></span>
+                    <span>{label}<small>{kind === 'music' ? '侧栏组件' : `/${kind}/`}</small></span>
+                    <ChevronRight size={14} />
+                  </button>
+                  <PageSwitch page={item} control={switches} disabled={!!saving} />
+                </div>;
+              })}
+            </div>
+            <p className="rs-switch-note"><Info size={15} />{readOnly ? '当前仓库只读，可点击名称查看内容。'
+              : `开关单独${cloud ? '提交' : '保存'}，站点重新构建后生效。`}</p>
+          </>}
+        </section>
+        {form('config/nav-bar.yaml')}
+        {form('config/moments.yaml')}
+      </div>
     </div>
+    <dialog className="picker" ref={picker} onClose={()=>setPick(undefined)} onClick={e=>{if (e.target === e.currentTarget) picker.current?.close()}}>
+      <div><button type="button" className="icon-button picker-x" aria-label="关闭媒体库" onClick={()=>picker.current?.close()}><X size={19}/></button>
+        {pick && <MediaPanel notify={notify} onPick={url=>{pick(url);picker.current?.close();}}/>}
+      </div>
+    </dialog>
   </section>;
 }

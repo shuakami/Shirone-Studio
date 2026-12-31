@@ -118,7 +118,7 @@ function encode(original, patch, body) {
   }
   // Preserve the original YAML byte-for-byte for body-only edits.
   if (!changed) return header + (header !== bom && !header.endsWith('\n') && body ? eol : '') + body;
-  const yaml = doc.toString({ lineWidth: 0 }).replace(/\n/g, eol);
+  const yaml = doc.toString({ lineWidth: 0 }).replace(/\r?\n/g, eol);
   return `${bom}---${eol}${yaml}---${eol}${body}`;
 }
 
@@ -132,12 +132,15 @@ async function validate(loadSite, type, meta) {
   if (type === 'spec') return;
   if (type !== 'moments' && (typeof meta.title !== 'string' || !meta.title.trim())) fail('请填写标题。');
   if (type === 'series') {
-    if (!['ongoing', 'completed'].includes(meta.status)) fail('请选择系列状态：连载中或已完结。');
+    if (meta.status !== undefined && !['ongoing', 'completed'].includes(meta.status)) fail('请选择系列状态：连载中或已完结。');
     return;
   }
   if (meta.encrypted && !String(meta.password ?? '').trim()) fail('加密内容必须设置密码。');
   if (meta.tags !== undefined && (!Array.isArray(meta.tags) || meta.tags.some(tag => typeof tag !== 'string'))) fail('标签必须为文本列表。');
   if (type === 'moments') {
+    if (meta.images !== undefined && (!Array.isArray(meta.images) || meta.images.some(image =>
+      !image || typeof image.src !== 'string' || !image.src.trim() ||
+      (image.alt !== undefined && typeof image.alt !== 'string')))) fail('动态配图需要图片地址，可选填文字说明。');
     if (typeof meta.published !== 'string' || !/^\d{4}-\d{2}-\d{2} (?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(meta.published) || !validDay(meta.published.slice(0, 10))) {
       fail('说说发布时间须为 YYYY-MM-DD HH:mm:ss。');
     }
@@ -165,6 +168,10 @@ async function validate(loadSite, type, meta) {
 }
 
 export async function prepareContent(path, source, meta, body, loadSite) {
+  if (path.startsWith('content/series/') && !/^content\/series\/[^/]+\.md$/.test(path)) {
+    fail('Shirone 系列请直接保存在 content/series 下，使用 .md 文件，不支持子目录。');
+  }
+  if (path.startsWith('content/moments/') && !path.endsWith('.md')) fail('Shirone 动态只支持 .md 文件。');
   const text = encode(decode(path, source), meta, body);
   const record = decode(path, text).record;
   if (record.body !== body) fail('正文起始内容与 YAML 分隔符冲突。');

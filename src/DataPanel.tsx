@@ -42,7 +42,7 @@ export default function DataPanel({notify,onDirty,initialKind}:Props) {
   const [kind,setKind] = useState(initialKind)
   const [doc,setDoc] = useState<Document>()
   const switches = usePageSwitch(notify,next=>setDoc(current=>current?.kind===next.kind
-    ? {...current,pageEnabled:next.enabled,pageRevision:next.revision} : current))
+    ? {...current,pageEnabled:next.enabled,pageRevision:next.revision ?? undefined} : current))
   const readOnly = switches.readOnly
   const [rows,setRows] = useState<Row[]>([])
   const [editing,setEditing] = useState<Editing>()

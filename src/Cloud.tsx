@@ -1,15 +1,16 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, BookMarked, Check, CircleAlert, Cloud, ExternalLink, GitBranch, HardDrive, LockKeyhole, LogIn, LogOut, Moon, RefreshCw, Search, Smartphone, Sun } from 'lucide-react'
-import { api, post, setSource, setWorkspaceId, writing, type GitHubSession, type LaunchSession, type Session, type Source, type Workspace } from './api'
+import { api, post, setSource, setWorkspaceId, writing, type GitHubSession, type LanRole, type LaunchSession, type Session, type Source, type Workspace } from './api'
 import { HostPair, PhonePair } from './Lan'
 import './cloud.css'
 
 type Repo = {fullName:string; defaultBranch:string; private:boolean; writable:boolean}
 type Account = {workspace:Workspace; login:string; choose:()=>void; logout:()=>void; leaving:boolean; expired:number}
-const LanContext = createContext<'host'|'phone'|undefined>(undefined)
+const LanContext = createContext<LanRole|undefined>(undefined)
 export const useLan = () => useContext(LanContext)
 export function LanLink() {
-  return useLan()==='host' && <a className="icon-button lan-link" title="手机访问" aria-label="手机访问"
+  const lan = useLan()
+  return (lan==='host' || lan==='admin') && <a className="icon-button lan-link" title="手机访问" aria-label="手机访问"
     href="/lan" target="_blank" rel="noopener noreferrer"><Smartphone size={18}/></a>
 }
 const SourceContext = createContext<(()=>void)|null>(null)
@@ -262,7 +263,7 @@ export function CloudGate({children}:{children:ReactNode}) {
   if (launch.mode==='pair' || location.pathname==='/lan') {
     return <main className="cloud-login lan-login"><section className="cloud-card">
       <div className="cloud-cover"><Brand/></div>
-      {launch.mode==='pair' ? <PhonePair/> : lan==='host' ? <HostPair/> :
+      {launch.mode==='pair' ? <PhonePair/> : lan==='host' || lan==='admin' ? <HostPair/> :
         <div className="cloud-login-body"><p>请在开启手机访问的电脑上查看配对码。</p><a className="cloud-link" href="/">返回工作台</a></div>}
     </section></main>
   }

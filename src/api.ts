@@ -3,7 +3,8 @@ export type GitHubSession = {
   mode:'github'; scope:'app'|'public_repo'|'repo'; installUrl?:string|null
   user:{login:string; id:number}|null; workspace:Workspace|null
 }
-export type Session = {mode:'local'; lan?:'host'|'phone'} | GitHubSession
+export type LanRole = 'host'|'phone'|'admin'
+export type Session = {mode:'local'; lan?:LanRole} | GitHubSession
 export type Source = Session['mode']
 export type LaunchSession = Session | {mode:'pair'} | {mode:'hybrid'; github:boolean; lan?:'host'}
 const storageKey = 'shirone-workspace'
@@ -59,7 +60,14 @@ export type Kind = 'posts'|'moments'|'series'|'spec'
 export type Page = Kind|'overview'|'media'|'data'|'settings'|'sync'
 export const names = {overview:'概览',posts:'文章',moments:'说说',series:'系列',spec:'独立页面',data:'页面数据',media:'媒体库',settings:'站点设置',sync:'远程仓库'}
 export type Entry = {path:string,meta:Record<string,unknown>,body:string,revision:string|null,error?:string}
-export type Library = {entries:Entry[], repo:string, zone:string, branch:string}
+export type Library = {entries:Entry[], repo:string, zone:string, branch:string,
+  themeColor?:{hue:number; style:string; spec:'2021'|'2025'}; seriesCard?:'hidden'|'top'|'bottom'}
+export function postCategory(entry:Entry,library:Library) {
+  const category=String(entry.meta.category||'').trim()
+  if(category || !entry.meta.series) return category
+  const series=library.entries.find(e=>!e.error && e.path===`content/series/${String(entry.meta.series).trim()}.md`)
+  return String(series?.meta.defaultCategory||'').trim()
+}
 export const titleOf = (entry:Entry) => String(entry.meta.title || entry.body.trim().split('\n')[0].slice(0,65) || entry.path.split('/').pop())
 export function dateInZone(zone:string, date = new Date()) {
   return new Intl.DateTimeFormat('sv-SE',{timeZone:zone,dateStyle:'short',timeStyle:'medium'}).format(date)

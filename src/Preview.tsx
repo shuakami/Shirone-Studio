@@ -1,6 +1,7 @@
 import { useMemo, useRef, type KeyboardEvent, type MouseEvent } from 'react'
 import MarkdownIt from 'markdown-it'
-import type { Entry } from './api'
+import type { Entry, Library } from './api'
+import {Article} from './preview/Article'
 import { registerLinks, webUrl } from './preview/links'
 import { registerCode } from './preview/code'
 import { registerBlocks } from './preview/blocks'
@@ -8,7 +9,7 @@ import { registerInline } from './preview/inline'
 import { registerRichBlocks, useRichBlocks } from './preview/rich'
 import './preview.css'
 
-const md = new MarkdownIt({ html: false, linkify: false })
+export const md = new MarkdownIt({ html: false, linkify: false })
 registerLinks(md)
 registerCode(md)
 registerBlocks(md)
@@ -34,7 +35,7 @@ function switchTab(root: Element, button: HTMLElement) {
   })
 }
 
-function previewClick(e: MouseEvent<HTMLDivElement>) {
+export function previewClick(e: MouseEvent<HTMLDivElement>) {
   if (!(e.target instanceof Element)) return
   const button = e.target.closest('button')
   if (!button) return
@@ -64,7 +65,7 @@ function previewClick(e: MouseEvent<HTMLDivElement>) {
   }
 }
 
-function previewKey(e: KeyboardEvent<HTMLDivElement>) {
+export function previewKey(e: KeyboardEvent<HTMLDivElement>) {
   if (!(e.target instanceof HTMLButtonElement)) return
   if (e.key === 'Escape') {
     e.target.closest('.pv-max')?.classList.remove('pv-max')
@@ -81,7 +82,7 @@ function previewKey(e: KeyboardEvent<HTMLDivElement>) {
   switchTab(e.currentTarget, next)
 }
 
-export function Preview({ entry }: { entry: Entry }) {
+export function ReadOnlyArticle({ entry,library }: { entry: Entry; library:Library }) {
   const container = useRef<HTMLDivElement>(null)
   // Editing a new article title also changes its filename. Only the directory affects relative images.
   const directory = entry.path.slice(0, entry.path.lastIndexOf('/') + 1)
@@ -90,12 +91,8 @@ export function Preview({ entry }: { entry: Entry }) {
     catch { return `<p>暂时无法预览，以下为正文原文：</p><pre>${md.utils.escapeHtml(entry.body)}</pre>` }
   }, [directory, entry.body])
   const markup = useMemo(() => ({ __html: html }), [html])
-  useRichBlocks(container, html)
-  const { title, published, category } = entry.meta
-  const details = [published, category].filter(value => typeof value === 'string' && value.trim())
-  return <article className="pv-article" lang="zh-CN">
-    {typeof title === 'string' && title.trim() && <h1 className="pv-title">{title}</h1>}
-    {details.length > 0 && <div className="pv-details">{details.join('　·　')}</div>}
+  useRichBlocks(container)
+  return <Article entry={entry} library={library}>
     <div className="pv-copy" ref={container} onClick={previewClick} onKeyDown={previewKey} dangerouslySetInnerHTML={markup} />
-  </article>
+  </Article>
 }

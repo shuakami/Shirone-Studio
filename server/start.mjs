@@ -33,7 +33,8 @@ export async function createStudio(env = process.env, options = {}) {
   const { mode, folder, github, lan } = deployment(env);
   if (mode === 'github') return cloud(env, options);
   const hybrid = mode === 'hybrid' ? { github: github ? cloudRoutes(env, options, true) : null } : null;
-  return studio(folder, options.trash, hybrid, lan ? createLan() : null);
+  const network = lan ? createLan(env.STUDIO_LAN_DIRECT?.trim(), env.STUDIO_LAN_ADMIN === '1') : null;
+  return studio(folder, options.trash, hybrid, network);
 }
 
 // On a second desktop launch probe loopback only, without cookies, credentials or following redirects.
@@ -95,7 +96,9 @@ export async function main(env = process.env) {
       return;
     }
     console.log(`Shirone Studio · ${mode}  ${url}`);
-    if (lan) console.log(`手机访问：在电脑上打开 ${localURL.origin}/lan 获取配对码。`);
+    if (lan) console.log(env.STUDIO_LAN_DIRECT?.trim()
+      ? `局域网免配对访问：http://${env.STUDIO_LAN_DIRECT.trim()}:${port}/`
+      : `手机访问：在电脑上打开 ${localURL.origin}/lan 获取配对码。`);
     if (mode !== 'github') console.log(`内容目录：${folder}`);
     console.log('按 Ctrl+C 关闭。');
     if (shouldOpen) openBrowser(url);

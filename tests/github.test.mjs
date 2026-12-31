@@ -115,6 +115,27 @@ test('读取所选分支，创建、更新和归档使用对应文件 SHA；并�
   assert.equal(files.has(post), false);
 });
 
+test('GitHub 动态页首次保存、开关和导航更新使用各自文件 SHA', async () => {
+  const { connect, put, files, writes } = mock();
+  put('config/nav-bar.yaml', 'links: [{preset: Home}]\n');
+  const app = await connect();
+  const settings = await app.settings();
+  const moment = settings.find(item => item.path === 'config/moments.yaml');
+  const nav = settings.find(item => item.path === 'config/nav-bar.yaml');
+  const saved = await app.updateSettings({...moment, fields:{title:'随想'}});
+  assert.equal(writes[0].body.sha, undefined);
+  assert.equal(saved.revision, files.get(moment.path).entry.sha);
+  await assert.rejects(app.updatePageSwitch({kind:'moments',revision:null,enabled:false}), {status:409});
+  const [page] = await app.pageSwitches();
+  assert.equal(page.enabled,true);
+  await app.updatePageSwitch({...page,enabled:false});
+  assert.equal(writes[1].body.sha, saved.revision);
+  assert.match(files.get(moment.path).data.toString(), /title: 随想/);
+  const next = await app.updateSettings({...nav,fields:{series:true,moments:true}});
+  assert.equal(writes[2].body.sha,nav.revision);
+  assert.deepEqual(next.fields,{series:true,moments:true});
+});
+
 test('配置修改保留注释及其他键；媒体上传去重，读取不跟随符号链接', async () => {
   const { connect, files, put, writes } = mock();
   put('public/链接.png', 'hello', '120000');

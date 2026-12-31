@@ -1,17 +1,16 @@
 import { isUtf8 } from 'node:buffer';
 import { extname } from 'node:path';
-import { parse } from 'yaml';
 import { dataPath, dataPaths } from './data.mjs';
 import { decode, prepareContent, section } from './content.mjs';
 import {
-  editPageSwitch, editSettings, imageType, metadata, pagePaths, pageSwitchPath, parseSettings,
+  editPageSwitch, editSettings, imageType, libraryConfig, metadata, momentSettings, pagePaths, pageSwitchPath, readSettings,
   prepareData, readData, readPageSwitches, settingPaths, validateSettings, validateUpload, validPart,
 } from './resources.mjs';
 
 const MiB = 1024 * 1024;
 const maxText = MiB, maxImage = 10 * MiB, maxDocs = 300, maxTotal = 8 * MiB;
 const marker = 'shirone.content.json';
-const resourcePaths = new Set([marker, ...settingPaths, ...dataPaths, ...pagePaths]);
+const resourcePaths = new Set([marker, ...settingPaths, ...dataPaths, ...pagePaths, 'config/moments.yml', 'config']);
 const paths = path => path.split('/').map(encodeURIComponent).join('/');
 const plainFile = entry => entry?.type === 'blob' && ['100644', '100755'].includes(entry.mode);
 const safePath = path => typeof path === 'string' && path.isWellFormed() && path.length <= 1024 &&
@@ -248,14 +247,7 @@ async function workspace(request, { fullName, writable }, branch, publicOnly) {
   async function library() {
     const { files } = await current();
     const docs = documents(files);
-    let zone = 'Asia/Shanghai';
-    const config = await site(files);
-    if (config) {
-      try {
-        const timeZone = parse(config)?.timeZone;
-        if (timeZone) zone = new Intl.DateTimeFormat('en', { timeZone }).resolvedOptions().timeZone;
-      } catch { /* Match local mode: invalid timezone falls back to Shanghai for display. */ }
-    }
+    const [config, series] = await Promise.all([site(files), loadConfig(files)('config/series.yaml').catch(() => undefined)]);
     const entries = [];
     for (let index = 0; index < docs.length; index += 5) {
       const chunk = await Promise.all(docs.slice(index, index + 5).map(async entry => {
@@ -270,7 +262,7 @@ async function workspace(request, { fullName, writable }, branch, publicOnly) {
       }));
       entries.push(...chunk);
     }
-    return { repo: fullName.split('/')[1], branch, zone, entries };
+    return { repo: fullName.split('/')[1], branch, ...libraryConfig(config,series?.source), entries };
   }
   function verify(files, path, expected) {
     const entry = files.get(path);
@@ -318,20 +310,19 @@ async function workspace(request, { fullName, writable }, branch, publicOnly) {
   }
   async function settings() {
     const { files } = await current();
-    return Promise.all(settingPaths.map(async path => {
-      const entry = files.get(path);
-      const source = await text(entry);
-      return { ...parseSettings(path, source).data, revision: entry.sha };
-    }));
+    return readSettings(loadConfig(files));
   }
   async function updateSettings({ path, revision, fields }) {
     validateSettings(path, fields);
-    if (!revision) conflict();
+    const creating = path === momentSettings && revision === null;
+    if (!revision && !creating) conflict();
     const { files } = await current();
-    const source = await text(verify(files, path, revision));
+    if (creating && files.has('config/moments.yml')) conflict();
+    const entry = verify(files, path, revision);
+    const source = creating ? 'enable: true\n' : await text(entry);
     const result = editSettings(path, fields, source);
     if (Buffer.byteLength(result.text) > maxText) fail('站点设置文件最多 1 MiB。', 413);
-    const sha = source === result.text ? revision : await commit(path, revision, Buffer.from(result.text), '修改配置');
+    const sha = !creating && source === result.text ? revision : await commit(path, revision, Buffer.from(result.text), '修改配置');
     return { ...result.updated, revision: sha };
   }
   function loadConfig(files) {
@@ -348,8 +339,14 @@ async function workspace(request, { fullName, writable }, branch, publicOnly) {
     const path = pageSwitchPath(input);
     const { kind, enabled, revision } = input;
     const { files } = await current();
-    const source = await text(verify(files, path, revision));
-    const updated = editPageSwitch(source, enabled);
+    const entry = verify(files, path, revision);
+    if (path === momentSettings && revision === null) {
+      if (files.has('config/moments.yml')) conflict();
+      const sha = await commit(path, null, Buffer.from(`enable: ${enabled}\n`), '创建动态页配置');
+      return { kind, enabled, revision: sha };
+    }
+    const source = await text(entry);
+    const updated = editPageSwitch(source, enabled, kind);
     const sha = source === updated ? revision : await commit(path, revision, Buffer.from(updated), '修改页面开关');
     return { kind, enabled, revision: sha };
   }

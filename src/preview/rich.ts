@@ -14,10 +14,31 @@ export function registerRichBlocks(md: MarkdownIt) {
   }
 }
 
-export function useRichBlocks(container: RefObject<HTMLDivElement | null>, html: string) {
+export function useRichBlocks(container: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
-    const figures = Array.from(container.current?.querySelectorAll<HTMLElement>('figure.pv-mermaid') || [])
-    if (!figures.length) return
+    const root = container.current
+    if (!root) return
+    let previous: HTMLElement[] = []
+    let cancel: (()=>void) | undefined
+    // CodeMirror mounts and unmounts blocks as the viewport changes. Keep an
+    // existing diagram alive while the author types elsewhere in the article.
+    const refresh = () => {
+      const next = Array.from(root.querySelectorAll<HTMLElement>('figure.pv-mermaid'))
+      if (next.length===previous.length && next.every((el,i)=>el===previous[i])) return
+      previous=next
+      cancel?.()
+      cancel=draw(next)
+    }
+    const observer = new MutationObserver(refresh)
+    observer.observe(root,{childList:true,subtree:true})
+    refresh()
+    return () => {observer.disconnect();cancel?.()}
+  }, [container])
+}
+
+function draw(figures:HTMLElement[]) {
+    const diagrams = figures.slice(0,20).filter(el=>el.querySelector('code'))
+    if (!diagrams.length) return
     const frame = document.createElement('iframe')
     const {port1, port2} = new MessageChannel()
     const urls: string[] = []
@@ -25,7 +46,6 @@ export function useRichBlocks(container: RefObject<HTMLDivElement | null>, html:
       const label = figure.querySelector('figcaption')
       if (label) label.textContent = '无法绘制 Mermaid，请检查语法、图表大小或自定义配置。'
     }
-    const diagrams = figures.slice(0, 20)
     figures.slice(20).forEach(fail)
     let remaining = diagrams.length
     let cancelled = false
@@ -69,5 +89,4 @@ export function useRichBlocks(container: RefObject<HTMLDivElement | null>, html:
       stop()
       urls.forEach(url => URL.revokeObjectURL(url))
     }
-  }, [container, html])
 }

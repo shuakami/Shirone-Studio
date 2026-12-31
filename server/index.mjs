@@ -2,26 +2,22 @@ import {createServer} from 'node:http';
 import {readFile, realpath, lstat} from 'node:fs/promises';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {resolve, basename} from 'node:path';
-import {parse} from 'yaml';
 import {createContent} from './content.mjs';
-import {createResources} from './resources.mjs';
+import {createResources,libraryConfig} from './resources.mjs';
 import {createGit} from './git.mjs';
 import {payload,reject,requestURL,response} from './http.mjs';
 
 const base = fileURLToPath(new URL('../',import.meta.url));
 
 async function info(root) {
-  let branch = '', zone = 'Asia/Shanghai';
+  let branch = '';
   const safeRead = async (dir,name) => {
     if (!(await lstat(resolve(root,dir))).isDirectory() || !(await lstat(resolve(root,dir,name))).isFile()) return '';
     return readFile(resolve(root,dir,name),'utf8');
   };
   try { branch = (await safeRead('.git','HEAD')).trim().match(/^ref: refs\/heads\/(.+)$/)?.[1] || ''; } catch {}
-  try {
-    const setting = parse(await safeRead('config','site.yaml'))?.timeZone;
-    if (setting) zone = new Intl.DateTimeFormat('en',{timeZone:setting}).resolvedOptions().timeZone;
-  } catch {}
-  return {repo:basename(root), branch, zone};
+  const [site,series] = await Promise.all(['site.yaml','series.yaml'].map(name=>safeRead('config',name).catch(()=>undefined)));
+  return {repo:basename(root), branch, ...libraryConfig(site,series)};
 }
 
 export async function studio(folder, trash = resolve(base,'trash'), hybrid = null, lan = null) {
@@ -53,7 +49,7 @@ export async function studio(folder, trash = resolve(base,'trash'), hybrid = nul
       const url = requestURL(req,origin);
       const {searchParams} = url;
       let {pathname} = url;
-      if (desktop && lan && req.method==='GET' && pathname==='/lan') return await asset('/');
+      if (lan && (desktop || lan.admin) && req.method==='GET' && pathname==='/lan') return await asset('/');
       if (req.method==='GET' && await asset(pathname)) return;
       if (desktop && hybrid && !(lan && pathname==='/api/lan')) {
         if (pathname.startsWith('/api/github/') || pathname==='/auth/github' || pathname==='/auth/callback') {
@@ -75,14 +71,16 @@ export async function studio(folder, trash = resolve(base,'trash'), hybrid = nul
           lan.pair(req,res,(await payload(req)).code);
           return json({ok:true});
         }
-        const paired = lan.paired(req);
+        const authorized = lan.authorized(req);
         if (pathname==='/api/session' && req.method==='GET') {
-          return json(paired ? {mode:'local',lan:'phone'} : {mode:'pair'});
+          return json(authorized ? {mode:'local',lan:lan.admin?'admin':'phone'} : {mode:'pair'});
         }
-        if (!paired) reject(401,'请在新标签页重新配对手机，再回来继续编辑。');
-        if (/^\/(?:auth|api\/(?:git|github|lan))(?:\/|$)/.test(pathname)) reject(403,'此操作仅限电脑使用。');
+        if (!authorized) reject(401,'请在新标签页重新配对手机，再回来继续编辑。');
+        // LAN admins use the bound local repository, never a desktop OAuth session.
+        if (/^\/(?:auth|api\/github)(?:\/|$)/.test(pathname) ||
+          (!lan.admin && /^\/api\/(?:git|lan)(?:\/|$)/.test(pathname))) reject(403,'此操作仅限电脑使用。');
       }
-      if (desktop && lan && req.method==='GET' && pathname==='/api/lan') return json(lan.issue(port));
+      if (lan && (desktop || lan.admin) && req.method==='GET' && pathname==='/api/lan') return json(lan.issue(port));
       if (image) {
         const {buffer,type} = await resources.image(searchParams.get('path') || '');
         return send(type,buffer);

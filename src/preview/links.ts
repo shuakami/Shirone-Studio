@@ -23,7 +23,7 @@ export function webUrl(value: string) {
   } catch { return false }
 }
 
-function localImage(src: string, path: string) {
+export function localImage(src: string, path: string) {
   if (!src || src.startsWith('//')) return
   const absolute = src.startsWith('/')
   const parts = absolute ? ['public'] : path.split('/').slice(0, -1)

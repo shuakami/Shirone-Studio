@@ -86,7 +86,9 @@ export function registerBlocks(md: MarkdownIt) {
       const result = card(single[1].toLowerCase(), attributes(single[2]))
       if (!result) return false
       if (silent) return true
-      state.push('pv_card', '', 0).content = result
+      const token = state.push('pv_card', '', 0)
+      token.map = [start, start+1]
+      token.content = result
       state.line = start + 1
       return true
     }
@@ -97,6 +99,7 @@ export function registerBlocks(md: MarkdownIt) {
     if (silent) return true
     const body = (from: number, to: number) => state.getLines(from, to, state.blkIndent, false)
     const token = state.push('pv_container', '', 0)
+    token.map = [start,close.last+1]
     token.content = body(start + 1, close.last)
     token.meta = {
       name: head[2].toLowerCase(), argument: head[3].trim(),

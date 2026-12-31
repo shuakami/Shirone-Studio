@@ -55,7 +55,7 @@ function displayRemote(raw) {
   return /^[^/\\:]+@[^/\\:]+:/.test(raw) ? raw.slice(raw.indexOf('@')+1).split(/[?#]/)[0] : '本地 Git 仓库';
 }
 
-const contentPath = /^(?:content\/(?:posts|spec|series|moments)\/.+\.(?:mdx?|webp|png|gif|avif|jpe?g)|config\/[\w-]+\.(?:yaml|html)|public\/.+\.(?:webp|png|gif|avif|jpe?g|json)|assets\/images\/.+\.(?:webp|png|gif|avif|jpe?g)|data\/[\w-]+\.ts)$/i;
+const contentPath = /^(?:content\/(?:posts|spec|series|moments)\/.+\.(?:mdx?|webp|png|gif|avif|jpe?g)|config\/[\w-]+\.(?:yaml|html)|public\/.+\.(?:webp|png|gif|avif|jpe?g|ico|json)|assets\/images\/.+\.(?:webp|png|gif|avif|jpe?g)|data\/[\w-]+\.ts)$/i;
 async function inspect(root,item) {
   const parts = item.path.split('/');
   if (!contentPath.test(item.path) || parts.some(p=>!p || p.startsWith('.') || /[\\:\x00-\x1f]|[. ]$/.test(p))) return;

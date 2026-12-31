@@ -23,7 +23,8 @@ const menu = [
 
 function App() {
   const cloud = useCloud()
-  const phone = useLan()==='phone'
+  const lan = useLan()
+  const canSync = !cloud && lan!=='phone'
   const confirm = useConfirm()
   const switchSource = useSourceSwitch()
   const hosted = !!cloud
@@ -120,12 +121,12 @@ function App() {
     <aside className="sidebar" id="studio-nav">
       <div className="brand"><img src="/mark.svg" alt=""/><span>Shirone <b>Studio</b></span></div>
       <nav aria-label="工作台导航">
-        {menu.filter(item=>item.page!=='sync' || (!cloud && !phone)).map(({page:key,icon:Icon})=><div key={key}>
+        {menu.filter(item=>item.page!=='sync' || canSync).map(({page:key,icon:Icon})=><div key={key}>
           {key==='posts' && <div className="group-label">内容管理</div>}
           {key==='settings' && <div className="group-label">站点</div>}
           <button title={names[key]} className={'nav-item '+(page===key?'picked':'')} aria-current={page===key?'page':undefined}
             onClick={()=>navigate(key)}>
-            <Icon size={18}/><span>{names[key]}</span>
+            <Icon size={18}/><span>{key==='moments'?'动态（说说）':names[key]}</span>
             {['posts','moments','series','spec'].includes(key) && library && <small>{count(key)}</small>}
           </button>
         </div>)}
@@ -151,7 +152,7 @@ function App() {
         <button className="current" onClick={()=>navigate(page)}>{names[page]}</button>
         {editing && <><ChevronRight size={14}/><span>{cloud && !cloud.workspace.writable?'查看':editing.revision?'编辑':'新建'}</span></>}
         <div className="spacer"/>
-        <span className={`connection${cloud?' cloud-online':''}`} title={cloud?.login}><i className={error||cloud?.expired?'offline':''}/>{error?'读取失败':cloud?.expired?'连接失效':cloud?'@'+cloud.login:phone?'手机已配对':'本地模式'}</span>
+        <span className={`connection${cloud?' cloud-online':''}`} title={cloud?.login}><i className={error||cloud?.expired?'offline':''}/>{error?'读取失败':cloud?.expired?'连接失效':cloud?'@'+cloud.login:lan==='admin'?'局域网管理':lan==='phone'?'手机访问':'本地模式'}</span>
         <LanLink/>
         {!editing && !['settings','media','sync','data'].includes(page) && <button className="icon-button" disabled={loading} title={cloud?'重新读取仓库内容':'重新读取本地内容'} onClick={()=>reload(true)}><RefreshCw className={loading?'spin':''} size={17}/></button>}
         <button className="icon-button" title={dark?'切换到浅色':'切换到深色'} onClick={()=>setDark(!dark)}>{dark?<Sun size={19}/>:<Moon size={18}/>}</button>
@@ -166,7 +167,7 @@ function App() {
           refresh={()=>void reload(true)} open={openEntry} create={createEntry} navigate={navigate}/> :
           page==='data'?<Suspense fallback={<p role="status">正在打开页面数据…</p>}><DataPanel notify={notify} onDirty={setDirty} initialKind={dataKind}/></Suspense>:
           page==='sync'?<SyncPanel notify={notify} onSynced={()=>void reload()}/>:page==='media'?<MediaPanel notify={notify}/>:
-          page==='settings'?<SettingsPanel notify={notify} onDirty={setDirty} openPage={kind=>navigate(kind==='series'?'series':'data',kind)}/>:
+          page==='settings'?<SettingsPanel notify={notify} onDirty={setDirty} openPage={kind=>navigate(kind==='series'||kind==='moments'?kind:'data',kind)}/>:
           !library? !error && <div className="empty"><Files/>正在读取内容…</div> :
           <>
             <div hidden={!!editing} className="studio-list">

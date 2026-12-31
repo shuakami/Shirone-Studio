@@ -1,0 +1,30 @@
+.live-body .cm-editor.cm-focused { outline:none }
+.live-body .cm-scroller { font:inherit; overflow:visible; color:inherit }
+.live-body .cm-content { padding:0 0 18vh; min-height:35vh; caret-color:var(--blue) }
+.live-body .cm-line { padding:0 }
+.live-body .cm-placeholder { color:var(--muted) }
+.live-body .cm-line:has(>br:only-child):not(.live-source,.live-quote,:last-child) { line-height:1.1 }
+.live-body .cm-line:is(.live-h1,.live-h2,.live-h3,.live-h4,.live-h5,.live-h6) { line-height:1.5; font-weight:660; padding-bottom:.12em }
+.live-body .live-h1 { font-size:1.55em }
+.live-body .live-h2 { font-size:1.33em }
+.live-body .live-h3 { font-size:1.14em }
+.live-bold { font-weight:700 }
+.live-italic { font-style:italic }
+.live-strike { text-decoration:line-through }
+.live-number,.live-bullet { color:var(--blue); font-weight:600 }
+.live-bullet { font-size:0 }
+.live-bullet::before { content:'•'; font-size:16px }
+.live-body .cm-line.live-quote { border-left:3px solid var(--blue); padding-left:14px; color:var(--muted) }
+.live-link { color:var(--blue); text-decoration:underline dashed; text-underline-offset:4px }
+.live-marker { color:var(--muted); font-weight:400; opacity:.7 }
+.live-code,.live-body .live-source { font:.91em/1.7 Consolas,monospace; background:var(--soft) }
+.live-code { padding:.12em .32em; border-radius:4px }
+.live-body .live-source { padding:2px 10px; border-left:2px solid var(--blue) }
+.live-block { position:relative; white-space:normal; cursor:text; padding:1px 0 }
+.live-source + .live-block { padding-top:14px }
+.live-block .pv-copy > :last-child { margin-bottom:0 }
+.live-block .live-edit { position:absolute; top:-12px; right:0; background:var(--paper); border:1px solid var(--line); padding:2px 8px; font-size:12px; color:var(--blue); border-radius:8px; z-index:1 }
+.live-block .live-continue { margin-top:10px; padding:8px 12px; border-radius:8px; background:var(--soft); color:var(--blue); font-size:13px }
+@media (hover:hover) {
+  .live-block:not(:hover,:focus-within) .live-edit { opacity:0 }
+}

@@ -68,7 +68,10 @@ try {
   const click = name=>page.getByRole('button',{name,exact:true}).click()
   const body = page.getByLabel('正文',{exact:true})
   const recent = page.locator('.ov-recent .ov-entry')
-  const open = title=>recent.filter({hasText:title}).click()
+  const open = async title=>{
+    await recent.filter({hasText:title}).click()
+    await click('源码')
+  }
   await page.goto(origin)
   await click('本地内容库')
   await page.getByLabel('发文趋势时间范围').selectOption('2024')

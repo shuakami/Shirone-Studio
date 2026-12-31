@@ -1,19 +1,36 @@
 import { useCloud } from './Cloud'
 import { useConfirm } from './Confirm'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Archive, ArrowLeft, Bold, Code2, Eye, FilePenLine, FileText, Heading2, ImagePlus, Italic, Link2,
-  List, Columns2, Save, X, Quote, Settings2, CircleAlert } from 'lucide-react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Archive, ArrowLeft, Bold, Code2, FilePenLine, FileText, Heading2, ImagePlus, Italic, Link2,
+  List, Save, X, Quote, Settings2, CircleAlert, Sparkles, Blocks, Undo2, Redo2, LibraryBig, CircleDot } from 'lucide-react'
+import type {EditorState} from '@codemirror/state'
 import { type Entry, type Kind, type Library, names, post, titleOf } from './api'
 import { MediaPanel } from './Resources'
+import { CategoryField } from './CategoryField'
+import { AttributeSelect } from './AttributeSelect'
+import type {LiveActions} from './LiveEditor'
 import './editor.css'
 
-const Preview = lazy(() => import('./Preview').then(module => ({default:module.Preview})))
+const ReadOnlyArticle = lazy(() => import('./Preview').then(module => ({default:module.ReadOnlyArticle})))
+const LiveEditor = lazy(()=>import('./LiveEditor'))
 
 type Props = {
   entry:Entry; library:Library; kind:Kind; fromOverview:boolean; close:()=>void; onDirty:(dirty:boolean)=>void
   notify:(message:string)=>void; onSaved:(entry:Entry)=>void; onArchived:()=>void
 }
-const modes = [['编辑',FilePenLine],['分栏',Columns2],['预览',Eye]] as const
+const modes = [['live','即时',Sparkles],['source','源码',FilePenLine]] as const
+type Mode = typeof modes[number][0]
+const snippets = [
+  ['提示框',':::tip[提示]\n','\n:::','提示内容'],
+  ['注意事项',':::warning[注意]\n','\n:::','注意事项'],
+  ['折叠面板',':::details[展开查看]\n','\n:::','折叠内容'],
+  ['标签页',':::tabs\n== 标签一\n','\n== 标签二\n第二页内容\n:::','第一页内容'],
+  ['步骤',':::steps[步骤]\n1. ','\n2. 第二步\n:::','第一步'],
+  ['GitHub 卡片','::github{repo="','"}','LyraVoid/Shirone'],
+  ['表格','| 名称 | 说明 |\n| --- | --- |\n| ',' | 内容 |','示例'],
+  ['公式','$$\n','\n$$','E = mc^2'],
+  ['流程图','```mermaid\nflowchart LR\n  ','\n```','A[开始] --> B[结束]'],
+] as const
 const tools = [
   ['二级标题',Heading2,'## ','','标题'],['加粗',Bold,'**','**','粗体'],['斜体',Italic,'*','*','斜体'],
   ['引用',Quote,'> ','','引用'],['列表',List,'- ','','列表项'],['代码块',Code2,'```\n','\n```','代码'],['链接',Link2,'[','](https://)','链接文字']
@@ -28,17 +45,24 @@ export function Editor({entry,library,kind,fromOverview,close,onDirty,notify,onS
   const [body,setBody]=useState(originalText)
   const [filename,setFilename]=useState('')
   const [tags,setTags]=useState(Array.isArray(meta.tags)?meta.tags.join('，'):'')
-  const [mode,setMode]=useState(window.innerWidth>1270?1:0)
+  const [mode,setMode]=useState<Mode>(readOnly?'source':'live')
   const [showMeta,setShowMeta]=useState(true)
   const [busy,setBusy] = useState(false)
   const [error,setError]=useState('')
-  const [picker,setPicker]=useState<'body'|'cover'>()
+  const [picker,setPicker]=useState<'body'|'cover'|'moment'>()
   const dialog=useRef<HTMLDialogElement>(null)
   const field=useRef<HTMLTextAreaElement>(null)
+  const live=useRef<LiveActions>(null)
+  const cursor=useRef({start:0,end:0})
+  const savedState=useRef<EditorState|null>(null)
   const form=useRef<HTMLFormElement>(null)
   const read=(key:string)=>String(meta[key]??'')
-  const series=library.entries.filter(e=>e.path.startsWith('content/series/')).map(e=>e.path.replace('content/series/','').replace(/\.mdx?$/,''))
-  const cat=Array.from(new Set(library.entries.map(e=>String(e.meta.category||'')).filter(Boolean)))
+  const series=library.entries.filter(e=>!e.error && /^content\/series\/[^/]+\.md$/.test(e.path))
+    .map(e=>({slug:e.path.slice('content/series/'.length,-3),title:titleOf(e)}))
+  const pictures:{src:string;alt?:string}[]=Array.isArray(meta.images)?meta.images:[]
+  const cat=Array.from(new Set(library.entries.filter(e=>!e.error).flatMap(e=>[e.meta.category,e.meta.defaultCategory])
+    .filter((c):c is string=>typeof c==='string' && !!c.trim()).map(c=>c.trim()))).sort((a,b)=>a.localeCompare(b,'zh-CN'))
+  const currentSeries=library.entries.find(e=>!e.error && e.path===`content/series/${read('series').trim()}.md`)
   const slug=filename.trim().replace(/\.mdx?$/,'') || (kind==='moments'?read('published'):read('title')).toLowerCase()
     .replace(/[^a-z0-9\u3400-\u9fff_-]+/gi,'-').replace(/^-+|-+$/g,'').slice(0,75)
   const path=fresh?`content/${kind}/${slug}.md`:entry.path
@@ -55,12 +79,20 @@ export function Editor({entry,library,kind,fromOverview,close,onDirty,notify,onS
     return ()=>window.removeEventListener('keydown',saveKey)
   },[])
   const update=(key:string,value:unknown)=>setMeta(old=>({...old,[key]:value===''?null:value}))
+  useLayoutEffect(()=>{
+    field.current?.setSelectionRange(cursor.current.start,cursor.current.end)
+  },[mode])
+  function changeMode(next:Mode) {
+    if (mode===next) return
+    if (field.current) cursor.current={start:field.current.selectionStart,end:field.current.selectionEnd}
+    setMode(next)
+  }
   function insert(before:string,after='',example=''){
+    if (mode==='live') return live.current?.insert(before,after,example)
     const start=field.current?.selectionStart??body.length
     const end=field.current?.selectionEnd??start
     const text=body.slice(start,end)||example
     setBody(body.slice(0,start)+before+text+after+body.slice(end))
-    if(mode===2) setMode(0)
     requestAnimationFrame(()=>{
       field.current?.focus()
       field.current?.setSelectionRange(start+before.length,start+before.length+text.length)
@@ -102,12 +134,12 @@ export function Editor({entry,library,kind,fromOverview,close,onDirty,notify,onS
       notify(cloud?`已提交删除记录至 ${cloud.workspace.branch}`:`已移至 ${backup}`);onArchived()
     }catch(e){setError((e as Error).message);setBusy(false)}
   }
-  function selectImage(target:'cover'|'body'){
+  function selectImage(target:'cover'|'body'|'moment'){
     setPicker(target)
     dialog.current?.showModal()
   }
-  const input=(key:string,label:string,placeholder='',list?:string)=>
-    <label>{label}<input list={list} value={read(key)} placeholder={placeholder} onChange={e=>update(key,e.target.value)}/></label>
+  const input=(key:string,label:string,placeholder='')=>
+    <label>{label}<input value={read(key)} placeholder={placeholder} onChange={e=>update(key,e.target.value)}/></label>
   const toggle=(key:string,label:string,defaultValue=false)=>
     <label className="check"><input type="checkbox" checked={Boolean(meta[key]??defaultValue)} onChange={e=>update(key,e.target.checked)}/>{label}</label>
   return <form className="editor" ref={form} onSubmit={e=>{e.preventDefault();void save()}}>
@@ -122,26 +154,55 @@ export function Editor({entry,library,kind,fromOverview,close,onDirty,notify,onS
     {error&&<div className="error" role="alert"><CircleAlert size={17}/>{error}</div>}
     <fieldset disabled={busy} className={'edit-grid'+(showMeta?' has-meta':'')}>
       <section className="sheet">
-        {kind!=='moments' && <input readOnly={readOnly} aria-label="标题" className="entry-title" placeholder={`输入${names[kind]}标题`} value={read('title')} onChange={e=>update('title',e.target.value)}/>}
+        {kind!=='moments' && mode==='source' && <input readOnly={readOnly} aria-label="标题" className="entry-title" placeholder={`输入${names[kind]}标题`} value={read('title')} onChange={e=>update('title',e.target.value)}/>}
         <div className="editor-tools">
-          <div className="formats" hidden={mode===2 || readOnly}>
-            {tools.map(([label,Icon,before,after,text])=><button key={label} className="icon-button" type="button" title={label} onClick={()=>insert(before,after,text)}><Icon size={16}/></button>)}
+          <div className="formats" hidden={readOnly}>
+            {tools.map(([label,Icon,before,after,text])=><button key={label} className="icon-button" type="button" title={label} onMouseDown={e=>e.preventDefault()} onClick={()=>insert(before,after,text)}><Icon size={16}/></button>)}
             <button className="icon-button" type="button" title="插入图片" onClick={()=>selectImage('body')}><ImagePlus size={16}/></button>
+            <div className="snippet-tool" title="插入组件">
+              <Blocks size={16}/><span>组件</span>
+              <select aria-label="插入组件" value="" onChange={e=>{
+                const snippet=snippets.find(([name])=>name===e.target.value)
+                if (!snippet) return
+                const start=field.current?.selectionStart ?? cursor.current.start
+                const end=field.current?.selectionEnd ?? cursor.current.end
+                const before=body.slice(0,start), after=body.slice(end)
+                const prefix=!before || before.endsWith('\n\n')?'':before.endsWith('\n')?'\n':'\n\n'
+                const suffix=!after || after.startsWith('\n\n')?'':after.startsWith('\n')?'\n':'\n\n'
+                insert(prefix+snippet[1],snippet[2]+suffix,snippet[3])
+              }}>
+                <option value="" disabled>插入组件</option>
+                {snippets.map(([label])=><option key={label}>{label}</option>)}
+              </select>
+            </div>
           </div>
-          <div className="modes">{modes.map(([label,Icon],i)=>
-            <button type="button" key={label} title={label} aria-label={label} aria-pressed={mode===i} onClick={()=>setMode(i)}><Icon size={15}/></button>)}</div>
+          <div className="modes">{modes.map(([i,label,Icon])=>
+            <button type="button" key={label} title={label} aria-label={label} aria-pressed={mode===i} onClick={()=>changeMode(i)}><Icon size={15}/><span>{label}</span></button>)}</div>
         </div>
-        <div className={`writing mode-${mode}`}>
-          <textarea readOnly={readOnly} ref={field} hidden={mode===2} value={body} aria-label="正文" placeholder="从这里开始写作…" onChange={e=>setBody(e.target.value)} spellCheck={false}/>
-          {mode!==0 && <div className="preview-wrap"><Suspense fallback={<p className="rs-state">正在加载预览…</p>}>
-            <Preview entry={{...entry,path,body,meta}}/>
+        <div className="writing">
+          {mode==='source' ? <textarea readOnly={readOnly} ref={field} value={body} aria-label="正文" placeholder="从这里开始写作…" onChange={e=>setBody(e.target.value)} spellCheck={false}/>
+          : <div className="preview-wrap" inert={busy}><Suspense fallback={<p className="rs-state">正在加载正文…</p>}>
+            {readOnly ? <ReadOnlyArticle entry={{...entry,path,body,meta}} library={library}/>
+            : <LiveEditor entry={{...entry,path,body,meta}} library={library} ref={live} cursor={cursor} savedState={savedState} onChange={setBody}
+              titleInput={kind==='moments'?undefined:<textarea aria-label="标题" rows={1} placeholder={`输入${names[kind]}标题`} value={read('title')}
+                onChange={e=>update('title',e.target.value.replace(/[\r\n]+/g,' '))} onKeyDown={e=>{
+                  if(e.key==='Enter' && !e.nativeEvent.isComposing) {e.preventDefault(); live.current?.focus()}
+                }}/>}/>}
           </Suspense></div>}
         </div>
-        <div className="edit-foot"><span title={path}>{path}</span><span>{body.replace(/\s/g,'').length} 字</span></div>
+        <div className="edit-foot">
+          {mode==='live' && !readOnly && <div className="edit-history" onMouseDown={e=>e.preventDefault()}>
+            <button type="button" className="icon-button" title="撤销" onClick={()=>live.current?.history('undo')}><Undo2 size={16}/></button>
+            <button type="button" className="icon-button" title="重做" onClick={()=>live.current?.history('redo')}><Redo2 size={16}/></button>
+          </div>}
+          <span title={path}>{path}</span>
+          {mode==='live' && !readOnly ? <span className="enter-help">Enter 分段 · Shift+Enter 换行</span>
+            : <span>{body.replace(/\s/g,'').length} 字符</span>}
+        </div>
       </section>
       {showMeta && <fieldset disabled={readOnly} className="attributes cloud-attributes">
         <h2>{names[kind]}属性</h2>
-        {fresh&&<label>文件名<input value={filename} onChange={e=>setFilename(e.target.value)} placeholder={slug||'例如 diary/my-post'}/><small>支持子目录，自动补全 .md</small></label>}
+        {fresh&&<label>文件名<input value={filename} onChange={e=>setFilename(e.target.value)} placeholder={slug|| (kind==='series'?'例如 my-series':'例如 diary/my-post')}/><small>{kind==='series'?'系列文件名用于关联文章，不支持子目录。':'支持子目录，自动补全 .md'}</small></label>}
         {(kind==='moments'||kind==='posts')&&<>
           <div className="checks">{toggle('draft','草稿')}{toggle('pinned','置顶')}{kind==='posts'&&toggle('comment','评论',true)}</div>
           {kind==='posts'? <label>发布日期<input type="date" value={read('published')} onChange={e=>{
@@ -153,7 +214,7 @@ export function Editor({entry,library,kind,fromOverview,close,onDirty,notify,onS
             const time=e.target.value.replace('T',' ')
             update('published',time.length===16?time+':00':time)
           }}/></label>}
-          {kind==='posts'&&input('category','分类','输入或选择分类','categories')}
+          {kind==='posts'&&<CategoryField label="分类" options={cat} value={read('category')} fallback={String(currentSeries?.meta.defaultCategory||'')} onChange={v=>update('category',v)}/>}
           <label>标签<input value={tags} placeholder="用逗号分隔" onChange={e=>{
             setTags(e.target.value)
             update('tags',e.target.value.split(/[,，]/).map(s=>s.trim()).filter(Boolean))
@@ -163,20 +224,39 @@ export function Editor({entry,library,kind,fromOverview,close,onDirty,notify,onS
         {kind==='posts'&&<>
           <label>封面<div className="with-action"><input value={read('image')} placeholder="图片地址" onChange={e=>update('image',e.target.value)}/>
             <button className="btn" title="选择封面" type="button" onClick={()=>selectImage('cover')}><ImagePlus size={16}/></button></div></label>
+          <AttributeSelect label="所属系列" icon={LibraryBig} value={read('series').trim()}
+            options={[{value:'',label:'不属于系列'},...series.map(s=>({value:s.slug,label:s.title,detail:s.slug}))]}
+            onChange={value=>{
+              update('series',value)
+              if (!value) update('seriesOrder',null)
+            }}/>
+          {read('series') && <label>系列序号<input type="number" step="1" placeholder="留空按发布时间排序" value={read('seriesOrder')} onChange={e=>update('seriesOrder',e.target.value?Number(e.target.value):null)}/></label>}
           <details><summary>更多选项</summary>
             {input('publishedAt','精确时间（含时区）','YYYY-MM-DDTHH:mm:ss+08:00')}
-            {input('series','系列','系列文件名','series')}
-            <datalist id="series">{series.map(s=><option key={s}>{s}</option>)}</datalist>
-            <label>系列序号<input type="number" value={read('seriesOrder')} onChange={e=>update('seriesOrder',e.target.value?Number(e.target.value):null)}/></label>
             {input('permalink','固定链接','例如 notes/my-post')}
           </details>
         </>}
-        {kind==='moments'&&<>{input('location','地点')}{input('mood','心情图标','Iconify 图标名称')}</>}
-        {kind==='series'&&<>
-          <label>系列状态<select value={read('status')} onChange={e=>update('status',e.target.value)}><option value="ongoing">连载中</option><option value="completed">已完结</option></select></label>
-          {input('defaultCategory','默认分类','','categories')}
+        {kind==='moments'&&<>{input('location','地点')}{input('mood','心情图标','Iconify 图标名称')}
+          <div className="moment-pictures">
+            <strong>动态配图</strong>
+            <small>显示在动态的图片画廊中，与正文插图分开。</small>
+            {pictures.map((picture,i)=><div className="moment-picture" key={i}>
+              <input aria-label={`配图地址 ${i+1}`} placeholder="图片地址" value={picture?.src ?? ''} onChange={e=>update('images',pictures.map((p,n)=>n===i?{...p,src:e.target.value}:p))}/>
+              <input aria-label={`配图说明 ${i+1}`} placeholder="图片说明（选填）" value={picture?.alt ?? ''} onChange={e=>update('images',pictures.map((p,n)=>n===i?{...p,alt:e.target.value}:p))}/>
+              <button type="button" className="icon-button" aria-label={`移除配图 ${i+1}`} onClick={()=>update('images',pictures.filter((_,n)=>n!==i))}><X size={15}/></button>
+            </div>)}
+            {!readOnly && <div className="with-action">
+              <button type="button" className="btn" onClick={()=>selectImage('moment')}><ImagePlus size={15}/>选图</button>
+              <button type="button" className="btn" onClick={()=>update('images',[...pictures,{src:'',alt:''}])}><Link2 size={15}/>添加地址</button>
+            </div>}
+          </div>
         </>}
-        <datalist id="categories">{cat.map(c=><option key={c}>{c}</option>)}</datalist>
+        {kind==='series'&&<>
+          <small>这里的正文显示在系列详情页顶部。要收录文章，请在文章属性中选择「所属系列」。</small>
+          <AttributeSelect label="系列状态" icon={CircleDot} value={read('status')||'ongoing'}
+            options={[{value:'ongoing',label:'连载中'},{value:'completed',label:'已完结'}]} onChange={value=>update('status',value)}/>
+          <CategoryField label="默认分类" options={cat} value={read('defaultCategory')} onChange={v=>update('defaultCategory',v)}/>
+        </>}
         {!readOnly && !fresh && kind!=='spec' && <button type="button" className="archive" onClick={archive}><Archive size={15}/>{cloud?'删除并提交':'移至回收目录'}</button>}
       </fieldset>}
     </fieldset>
@@ -185,6 +265,7 @@ export function Editor({entry,library,kind,fromOverview,close,onDirty,notify,onS
         {picker && <MediaPanel notify={notify} onPick={url=>{
           dialog.current?.close()
           if(picker==='cover') update('image',url)
+          else if(picker==='moment') update('images',[...pictures,{src:url,alt:''}])
           else insert(`![](${url})`)
         }}/>}
       </div>

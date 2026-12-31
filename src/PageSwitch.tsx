@@ -1,22 +1,22 @@
 import { useState } from 'react'
 import { BookOpenText, Braces, CircleAlert, Compass, Eye, EyeOff, FileCog, FolderGit2, Gamepad2,
-  History, Link2, LoaderCircle, MonitorSmartphone, Music2, Tv, type LucideIcon } from 'lucide-react'
+  History, Link2, LoaderCircle, MessagesSquare, MonitorSmartphone, Music2, Tv, type LucideIcon } from 'lucide-react'
 import { api, post, writing } from './api'
 import { useCloud } from './Cloud'
 import { useConfirm } from './Confirm'
 import './page-switch.css'
 
-export type PageState = { kind:string; enabled:boolean; revision:string }
+export type PageState = { kind:string; enabled:boolean; revision:string|null }
 export const pageIcons:Record<string,LucideIcon> = {
   friends:Link2, projects:FolderGit2, devices:MonitorSmartphone, games:Gamepad2, skills:Braces,
-  timeline:History, compass:Compass, anime:Tv, music:Music2, series:BookOpenText,
+  timeline:History, compass:Compass, anime:Tv, music:Music2, series:BookOpenText, moments:MessagesSquare,
 }
 export const pageNames:Record<string,string> = {
   projects:'开源项目', devices:'个人设备', games:'游戏清单', skills:'技能图谱',
-  timeline:'时间线', anime:'番剧收藏', series:'系列文章', music:'侧栏音乐播放器',
+  timeline:'时间线', anime:'番剧收藏', series:'系列文章', music:'侧栏音乐播放器', moments:'动态（说说）',
 }
 
-export function usePageSwitch(notify:(message:string)=>void, update:(next:PageState)=>void) {
+export function usePageSwitch(notify:(message:string)=>void, update:(next:PageState, previous?:string|null)=>void) {
   const cloud = useCloud()
   const confirm = useConfirm()
   const [pending,setPending] = useState('')
@@ -59,7 +59,7 @@ export function usePageSwitch(notify:(message:string)=>void, update:(next:PageSt
     setProblem(undefined)
     try {
       const saved = await post<PageState>('/api/page-switches',{kind,revision,enabled:!enabled})
-      update(saved)
+      update(saved, revision)
       notify(`${name}已${action}${cloud?`，已提交到 ${cloud.workspace.branch}`:''}`)
     } catch (e) { setProblem({kind,message:(e as Error).message}) }
     finally { setPending('') }

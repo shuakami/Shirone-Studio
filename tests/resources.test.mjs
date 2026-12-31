@@ -40,6 +40,47 @@ test('设置只更新白名单字段，保留注释、其他配置、BOM 和换�
   assert.equal((await readdir(join(root, 'config'))).length, 3);
 });
 
+test('只使用 Shirone 原生 favicon 配置保存明暗图标，保留注释和自定义菜单', async t => {
+  const { api, root } = await fixture(t);
+  const navPath = 'config/nav-bar.yaml';
+  await writeFile(join(root, navPath), '# 菜单\r\n# 第二行\r\nlinks:\r\n  - preset: Home\r\n  - name: 更多\r\n    children:\r\n      - { name: 日常, url: /moments/ }\r\n');
+  const settings = await api.settings();
+  const nav = settings.find(s => s.path === navPath);
+  assert.deepEqual(nav.fields, { moments:true, series:false });
+  const saved = await api.updateSettings({...nav, fields:{series:true}});
+  const source = await readFile(join(root, navPath), 'utf8');
+  assert.ok(source.startsWith('# 菜单\r\n# 第二行\r\n'));
+  assert.deepEqual(parse(source).links.at(-1), {preset:'Series'});
+  await assert.rejects(api.updateSettings({...saved, fields:{moments:false}}), {status:400});
+  assert.deepEqual((await api.updateSettings({...saved, fields:{series:false}})).fields, nav.fields);
+  const fields = { favicon:[{src:'/light.ico', theme:'light', sizes:'16x16 32x32'}, {src:'https://example.org/dark.png',theme:'dark'}] };
+  const site = await api.updateSettings({...settings[0], fields});
+  assert.deepEqual(site.fields, {...settings[0].fields,...fields});
+  for (const invalid of [{logo:'/images/site.webp'}, {favicon:[{src:'javascript:evil'}]}, {favicon:[{src:'//example.org/a.ico'}]}, {favicon:[{src:'/a.png',theme:'high'}]}]) {
+    await assert.rejects(api.updateSettings({...site,fields:invalid}), {status:400});
+  }
+  const cleared = await api.updateSettings({...site,fields:{favicon:[]}});
+  assert.deepEqual(cleared.fields, {...settings[0].fields,favicon:[]});
+});
+
+test('动态配置按需创建、与开关共用版本，未声明 enable 时沿用主题默认值', async t => {
+  const { api, root } = await fixture(t);
+  const path = 'config/moments.yaml';
+  const row = (await api.settings()).find(item => item.path === path);
+  assert.equal(row.revision, null);
+  await assert.rejects(readFile(join(root,path)), {code:'ENOENT'});
+  const page = await api.updatePageSwitch({kind:'moments',revision:null,enabled:false});
+  await assert.rejects(api.updateSettings({...row,fields:{title:'旧版'}}), {status:409});
+  const saved = await api.updateSettings({path,revision:page.revision,fields:{title:'最近',description:'日常'}});
+  assert.deepEqual(await api.pageSwitches(), [{...page,revision:saved.revision}]);
+  await assert.rejects(api.updatePageSwitch({...page,enabled:true}), {status:409});
+  await writeFile(join(root,path),'title: "$t:moments"\nother: 42\n');
+  const [initial] = await api.pageSwitches();
+  assert.equal(initial.enabled,true);
+  await api.updatePageSwitch({...initial,enabled:false});
+  assert.deepEqual(parse(await readFile(join(root,path),'utf8')), {title:'$t:moments',other:42,enable:false});
+});
+
 test('同一版本的并发写入只接受一次，拒绝过期版本及非法字段', async t => {
   const { api } = await fixture(t);
   const [site, profile, announcement] = await api.settings();
@@ -167,9 +208,9 @@ test('数据读写拒绝指向内容库外的链接目录及硬链接', async t 
   assert.equal(await readFile(join(outside, 'skills.ts'), 'utf8'), skillsFile);
 });
 
-test('开关仅列出八种现有页面，与对应数据共享配置版本；仅原位替换顶层值', async t => {
+test('开关仅列出现有页面，与对应数据共享配置版本；仅原位替换顶层值', async t => {
   const { api, root } = await fixture(t);
-  const kinds = ['projects', 'devices', 'games', 'skills', 'timeline', 'anime', 'series', 'music'];
+  const kinds = ['projects', 'devices', 'games', 'skills', 'timeline', 'anime', 'series', 'music', 'moments'];
   const source = '\uFEFF# 🎧 开关\r\nother: { enable: true }\r\nenable:  TRUE   # 说明\r\nsecret: hidden\r\n';
   const config = kind => join(root, `config/${kind}.yaml`);
   for (const kind of [...kinds, 'friends', 'compass', 'custom']) await writeFile(config(kind), source);

@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, CircleAlert, Clock3, RefreshCw, Wifi } from 'lucide-react'
 import { api, post } from './api'
 
-type Pairing = {code:string; urls:string[]; expires:number}
+type Pairing = {urls:string[]} & ({direct:true; admin?:boolean} | {direct?:false; code:string; expires:number})
 const message = (error:unknown) => error instanceof Error ? error.message : '连接失败，请稍后重试。'
 
 function Problem({text}:{text:string}) {
@@ -49,7 +49,7 @@ export function HostPair() {
     }).catch(reason=>{if (!signal.aborted) setError(message(reason))})
     return ()=>controller.abort()
   },[attempt])
-  const remaining = pair ? Math.max(0,Math.ceil((pair.expires-now)/1000)) : 0
+  const remaining = pair && !pair.direct ? Math.max(0,Math.ceil((pair.expires-now)/1000)) : 0
   const active = remaining>0
   useEffect(()=>{
     if (!active) return
@@ -61,8 +61,12 @@ export function HostPair() {
   }
   return <div className="cloud-login-body lan-body">
     <h1 className="page-title">手机访问</h1>
-    {error ? <Problem text={error}/> : !pair ? <p role="status">正在获取配对码…</p> : !pair.urls.length ?
-      <p role="status">未找到局域网地址。请检查电脑的网络连接，然后刷新配对码。</p> : <>
+    {error ? <Problem text={error}/> : !pair ? <p role="status">正在获取访问地址…</p> : !pair.urls.length ?
+      <p role="status">未找到局域网地址。请检查电脑的网络连接，然后刷新。</p> : pair.direct ? <>
+      <p>同一局域网内的设备可直接打开以下地址，查看和编辑内容，无需配对码。</p>
+      <div className="lan-addresses">{pair.urls.map(url=><code key={url}>{url}</code>)}</div>
+      <small><Wifi size={15}/>{pair.admin?'已开放完整管理权限，可在「远程仓库」提交、拉取和推送。':'提交和推送仍需在电脑管理端操作。'}</small>
+    </> : <>
       <p>将手机和电脑连接到同一局域网，用手机浏览器打开下方{pair.urls.length>1?'任一':''}地址，输入配对码。</p>
       <div className="lan-addresses">{pair.urls.map(url=><code key={url}>{url}</code>)}</div>
       <div className="lan-ticket">
@@ -75,7 +79,7 @@ export function HostPair() {
     </>}
     <div className="lan-actions">
       <a className="cloud-link" href="/"><ArrowLeft size={15}/>返回工作台</a>
-      <button type="button" className="btn" disabled={!error && !pair} onClick={refresh}><RefreshCw size={15}/>刷新配对码</button>
+      {!pair?.direct && <button type="button" className="btn" disabled={!error && !pair} onClick={refresh}><RefreshCw size={15}/>{pair?'刷新配对码':'刷新'}</button>}
     </div>
   </div>
 }
